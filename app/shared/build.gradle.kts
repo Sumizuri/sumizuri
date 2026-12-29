@@ -88,13 +88,13 @@ kotlin {
 
     sourceSets {
         getByName("jvmSharedMain").dependencies {
+            implementation(libs.ktor.client.okhttp)
             implementation(libs.jsch)
             implementation(libs.zxing)
             // The same code on both, from a library of its own for each.
             compileOnly(libs.onnxruntime)
         }
         androidMain.dependencies {
-            implementation(libs.ktor.client.okhttp)
             implementation(libs.kotlinx.coroutinesAndroid)
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.webkit)
@@ -140,7 +140,6 @@ kotlin {
             implementation(libs.ktor.client.darwin)
         }
         jvmMain.dependencies {
-            implementation(libs.ktor.client.okhttp)
             implementation(libs.kcef)
             implementation(libs.pdfbox)
             implementation(libs.onnxruntime)

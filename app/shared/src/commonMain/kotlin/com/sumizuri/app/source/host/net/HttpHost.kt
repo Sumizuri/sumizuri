@@ -65,6 +65,7 @@ class HttpHost(
         val configure: HttpClientConfig<*>.() -> Unit = {
             followRedirects = false
             expectSuccess = false
+            install(QueuesBySite)
             install(HttpCookies) { storage = cookies }
             install(HttpTimeout) {
                 requestTimeoutMillis = timeoutMs
