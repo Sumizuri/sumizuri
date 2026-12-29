@@ -31,21 +31,7 @@ class TitleMigration(
     suspend fun plan(titleId: Long, target: List<SourceChapter>): MigrationPlan {
         val chapters = db.chapters().allOf(titleId)
         val touched = touchedIds(titleId).let { ids -> chapters.filter { it.id in ids || it.bookmarked } }
-        // The chapters of the source as they would be saved, so they are paired the way the move will pair them.
-        val numbers = chapterNumbers(target)
-        val listed = target.mapIndexed { index, chapter ->
-            ChapterEntity(
-                id = index + 1L,
-                titleId = 0,
-                url = chapter.url,
-                number = numbers[index],
-                name = chapter.title,
-                publishedAt = 0,
-                bookmarked = false,
-                season = chapter.season,
-            )
-        }
-        return MigrationPlan(touched.size, matchChapters(touched, listed).size, chapters.size, target.size)
+        return MigrationPlan(touched.size, pairChapters(touched, target).size, chapters.size, target.size)
     }
 
     // What is known about a saved title for finding it elsewhere: its name and author, the numbers of its chapters and the chapter the reader is up to. Null when the title is gone.

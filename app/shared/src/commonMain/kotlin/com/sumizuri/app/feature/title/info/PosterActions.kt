@@ -8,17 +8,23 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Comment
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.LibraryAdd
 import androidx.compose.material.icons.outlined.PlaylistRemove
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.data.model.Title
+import com.sumizuri.app.feature.similar.SimilarSheet
 import com.sumizuri.app.feature.title.TitleCallbacks
 import com.sumizuri.app.feature.title.TitleState
 import com.sumizuri.app.feature.title.chapter.InGroupGap
@@ -26,6 +32,7 @@ import com.sumizuri.app.feature.trackers.TrackersAction
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.comments_title
 import com.sumizuri.app.shared.resources.remove
+import com.sumizuri.app.shared.resources.similar_action
 import com.sumizuri.app.shared.resources.title_add
 import com.sumizuri.app.shared.resources.title_favorite
 import com.sumizuri.app.ui.kit.card.ActionStrip
@@ -73,6 +80,16 @@ internal fun RowScope.TitleStripActions(state: TitleState, title: Title, calls: 
         }
     }
     if (saved) TrackersAction(title, ink)
+    var similar by remember { mutableStateOf(false) }
+    StripAction(
+        stringResource(Res.string.similar_action),
+        on = false,
+        ink = ink,
+        onClick = { similar = true },
+    ) { tint ->
+        Icon(Icons.Outlined.AutoAwesome, null, Modifier.size(18.dp), tint = tint)
+    }
+    if (similar) SimilarSheet(title, calls.onOpenSaved, calls.onSearch) { similar = false }
     // The comments can be read before the title is saved.
     state.comments?.let { target ->
         StripAction(stringResource(Res.string.comments_title), on = false, ink = ink, onClick = {

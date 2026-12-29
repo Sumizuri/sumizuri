@@ -15,6 +15,8 @@ private val DevicePrefixes = listOf(
     "controls.",
     "profile.",
     "sync.",
+    // The entries found on other sources, kept by the ids of this device.
+    "elsewhere.",
 )
 
 // Single settings of the device, by their whole name.

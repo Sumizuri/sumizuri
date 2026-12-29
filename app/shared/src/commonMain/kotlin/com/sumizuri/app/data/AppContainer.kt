@@ -6,6 +6,8 @@ import com.sumizuri.app.core.log.AppLog
 import com.sumizuri.app.data.account.LibrarySyncer
 import com.sumizuri.app.data.account.SyncApply
 import com.sumizuri.app.data.account.TitleFromServer
+import com.sumizuri.app.data.anilist.AniListLookup
+import com.sumizuri.app.data.anilist.SkipTimes
 import com.sumizuri.app.data.appupdate.AppUpdater
 import com.sumizuri.app.data.backup.AutoBackups
 import com.sumizuri.app.data.backup.BackupRestorer
@@ -20,6 +22,7 @@ import com.sumizuri.app.data.download.DownloadFiles
 import com.sumizuri.app.data.download.Downloader
 import com.sumizuri.app.data.download.EpisodeChoices
 import com.sumizuri.app.data.download.SavedChapterMoves
+import com.sumizuri.app.data.elsewhere.OtherSources
 import com.sumizuri.app.data.language.Languages
 import com.sumizuri.app.data.library.AltNameLookup
 import com.sumizuri.app.data.library.CategoryRepository
@@ -138,6 +141,8 @@ class AppContainer(
 
     // The covers of the seasons of anime from AniList, kept beside the cache of pictures.
     val episodeStills = EpisodeStills()
+    val aniList = AniListLookup()
+    val skipTimes = SkipTimes(database, aniList)
     val seasonCovers = SeasonCovers(FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "sumizuri_covers_meta")
 
     // The other names of titles from AniList.
@@ -205,6 +210,9 @@ class AppContainer(
     val updates = SourceUpdates(sources, repos, manager.repos, settings, jarSwitch)
     val focus = CoverFocusRepository(database)
     val migration = TitleMigration(database, library, reading, focus, carry, savedMoves)
+
+    // The same titles on the other sources, for when their own gives no chapter.
+    val others = OtherSources(database, library, sources, manager, migration, settings)
     val migrationPrefs = MigrationPrefsRepository(settings)
     val playerPrefs = PlayerPrefsRepository(database)
     val episodeChoices = EpisodeChoices(database, library, sources, manager, playerPrefs, downloads, work)
