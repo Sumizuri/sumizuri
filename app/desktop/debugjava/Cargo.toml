@@ -5,8 +5,8 @@ edition = "2021"
 publish = false
 
 [dependencies]
-jni-sys = "0.3"
-windows-sys = { version = "0.59", features = [
+jni-sys = "0.4"
+windows-sys = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_System_LibraryLoader",
 ] }
