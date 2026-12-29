@@ -151,6 +151,9 @@ object SettingKey {
     const val ReaderSkipRead = "reader.skipRead"
     const val ReaderSkipFiltered = "reader.skipFiltered"
 
+    // What happens when the source of a title gives no chapter: its other sources are searched by themselves, only when asked, or never.
+    const val Elsewhere = "sources.elsewhere"
+
     // Hours between two checks of the library for new chapters, 0 for only when asked.
     const val UpdateHours = "library.update.hours"
     const val DefaultUpdateHours = 12

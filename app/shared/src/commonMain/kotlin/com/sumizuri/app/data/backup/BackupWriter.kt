@@ -50,7 +50,8 @@ private val LocalSettings =
     )
 
 // Whether a setting belongs to the device it is on, so it is neither put into a backup nor taken from one.
-internal fun staysOnDevice(name: String): Boolean = name in LocalSettings || name.startsWith("sync.")
+internal fun staysOnDevice(name: String): Boolean =
+    name in LocalSettings || name.startsWith("sync.") || name.startsWith("elsewhere.")
 
 // Writes a Sumizuri backup of the open profile as JSON, title by title, so a big library is never held in memory whole.
 class BackupWriter(private val db: AppDatabase) {
