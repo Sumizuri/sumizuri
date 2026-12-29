@@ -87,6 +87,9 @@ object SettingKey {
     // The step of the first run the person was on, so it opens there again after the app closes.
     const val OnboardingStep = "onboarding.step"
 
+    // The kinds the person said they like in the first steps, by name with commas between.
+    const val OnboardingKinds = "onboarding.kinds"
+
     // How one page gives way to another, and whether the parts of a page rise in one after the other.
     const val PageMotion = "layout.pageMotion"
     const val Opening = "layout.opening"

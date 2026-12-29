@@ -63,7 +63,9 @@ import com.sumizuri.app.shared.resources.kind_novel
 import com.sumizuri.app.shared.resources.setup_feature_anime_hint
 import com.sumizuri.app.shared.resources.setup_feature_manga_hint
 import com.sumizuri.app.shared.resources.setup_feature_novel_hint
-import com.sumizuri.app.ui.kit.card.cardFill
+import com.sumizuri.app.ui.kit.card.CardShape
+import com.sumizuri.app.ui.kit.card.plateFill
+import com.sumizuri.app.ui.kit.card.softCard
 import com.sumizuri.app.ui.language.stringResource
 import kotlin.math.PI
 import kotlin.math.sin
@@ -76,6 +78,7 @@ internal fun MainButton(
     icon: ImageVector? = Icons.AutoMirrored.Rounded.ArrowForward,
     enabled: Boolean = true,
     danger: Boolean = false,
+    modifier: Modifier = Modifier,
 ) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
@@ -102,7 +105,7 @@ internal fun MainButton(
     }
     Button(
         onClick,
-        Modifier.height(46.dp).graphicsLayer {
+        modifier.height(46.dp).graphicsLayer {
             scaleX = scale
             scaleY = scale
         },
@@ -168,12 +171,12 @@ internal fun Notice(
     modifier: Modifier = Modifier,
     icon: ImageVector = Icons.Outlined.Info,
     tint: Color = MaterialTheme.colorScheme.primary,
-    fill: Color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+    fill: Color = plateFill(),
 ) {
     Row(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(CardShape)
             .background(fill)
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -202,16 +205,13 @@ internal fun FeatureTile(icon: ImageVector, title: String, hint: String, order: 
         label = "float",
     )
     val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(16.dp)
     Column(
         modifier
             .rise(order)
             .graphicsLayer {
                 translationY =
                     -lift.toPx() + sin((float + order * 0.33f) * 2f * PI.toFloat()) * 2.dp.toPx()
-            }.clip(shape)
-            .background(cardFill(hovered))
-            .border(1.dp, colors.outlineVariant.copy(alpha = if (hovered) 0.9f else 0.5f), shape)
+            }.softCard(lit = hovered)
             .hoverable(source)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),

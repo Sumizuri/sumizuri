@@ -59,16 +59,7 @@ internal fun ShelfCard(shelf: Category, lifted: Boolean, handle: Modifier, onEdi
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Box(
-                Modifier
-                    .size(
-                        40.dp,
-                    ).background(
-                        colors.surfaceContainerHighest,
-                        MaterialTheme.shapes.small,
-                    ).border(1.dp, colors.outlineVariant, MaterialTheme.shapes.small),
-                contentAlignment = Alignment.Center,
-            ) { Icon(Icons.AutoMirrored.Outlined.Label, null, Modifier.size(19.dp), tint = colors.onSurfaceVariant) }
+            Icon(Icons.AutoMirrored.Outlined.Label, null, Modifier.size(22.dp), tint = colors.onSurfaceVariant)
             Column(Modifier.weight(1f)) {
                 Text(shelf.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                 Text(note, style = MaterialTheme.typography.bodySmall, color = colors.outline)
