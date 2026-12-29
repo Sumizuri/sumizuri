@@ -29,8 +29,9 @@ import com.sumizuri.app.shared.resources.remove
 import com.sumizuri.app.shared.resources.title_add
 import com.sumizuri.app.shared.resources.title_favorite
 import com.sumizuri.app.ui.kit.card.ActionStrip
+import com.sumizuri.app.ui.kit.card.CardShape
 import com.sumizuri.app.ui.kit.card.StripAction
-import com.sumizuri.app.ui.kit.card.cardFill
+import com.sumizuri.app.ui.kit.card.plateFill
 import com.sumizuri.app.ui.kit.glass.glassPane
 import com.sumizuri.app.ui.language.stringResource
 
@@ -85,11 +86,11 @@ internal fun RowScope.TitleStripActions(state: TitleState, title: Title, calls: 
 // The actions joined in one plain bar under the continue card, in the color of every card, so only the continue card is bright. The icon of an action that is on takes the accent.
 @Composable
 internal fun TitleActionCard(state: TitleState, title: Title, calls: TitleCallbacks, modifier: Modifier = Modifier) {
-    val shape = MaterialTheme.shapes.large
+    val shape = CardShape
     Column(modifier.fillMaxWidth().clip(shape).glassPane(shape)) {
         ActionStrip(
             MaterialTheme.colorScheme.onSurface,
-            shade = cardFill(),
+            shade = plateFill(),
         ) { ink -> TitleStripActions(state, title, calls, ink) }
     }
 }

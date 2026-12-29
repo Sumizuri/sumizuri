@@ -53,6 +53,8 @@ import com.sumizuri.app.shared.resources.blocks_import_file_hint
 import com.sumizuri.app.shared.resources.blocks_starters
 import com.sumizuri.app.ui.kit.card.AppListRow
 import com.sumizuri.app.ui.kit.card.AppSectionLabel
+import com.sumizuri.app.ui.kit.card.plateFill
+import com.sumizuri.app.ui.kit.card.softCard
 import com.sumizuri.app.ui.kit.input.rememberFilePicker
 import com.sumizuri.app.ui.kit.page.AppSheet
 import com.sumizuri.app.ui.kit.setting.PartTabs
@@ -131,15 +133,13 @@ private fun TemplateCard(
         val reading = context ?: return@produceState
         value = withContext(Dispatchers.Default) { runScript(template.script(), reading) }
     }
-    // The corners of a card in the theme, as the blocks themselves have.
-    val shape = MaterialTheme.shapes.medium
-    Column(modifier.clip(shape).background(scheme.surfaceContainerLow).clickable(onClick = onAdd)) {
+    Column(modifier.softCard().clickable(onClick = onAdd)) {
         BoxWithConstraints(
             Modifier
                 .fillMaxWidth()
                 .height(PictureHeight)
                 .clipToBounds()
-                .background(scheme.surfaceContainer),
+                .background(plateFill()),
         ) {
             val shown = result
             if (shown != null) {

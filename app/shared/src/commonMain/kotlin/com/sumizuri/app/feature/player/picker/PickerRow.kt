@@ -43,7 +43,6 @@ internal fun PickerRow(
         Modifier
             .fillMaxWidth()
             .cardRow(place, tint = if (selected) scheme.primary.copy(alpha = 0.12f) else null)
-            .clip(cardRowShape(place))
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,

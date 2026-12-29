@@ -104,8 +104,7 @@ internal fun LazyListScope.downloadGroup(
                     } else {
                         0.dp
                     },
-                ).cardRow(place)
-                .clip(cardRowShape(place)),
+                ).cardRow(place),
         )
     }
     if (count == 1) return

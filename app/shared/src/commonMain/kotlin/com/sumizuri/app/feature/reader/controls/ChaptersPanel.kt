@@ -140,7 +140,6 @@ private fun ChapterChoice(chapter: Chapter, kind: Kind, now: Boolean, place: Car
         Modifier
             .fillMaxWidth()
             .cardRow(place, tint = if (now) colors.primaryContainer else null)
-            .clip(cardRowShape(place))
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
