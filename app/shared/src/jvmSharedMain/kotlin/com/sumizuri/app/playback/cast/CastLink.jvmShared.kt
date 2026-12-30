@@ -279,7 +279,7 @@ private class DeviceLink(override val device: CastDevice, private val wire: Cast
     // What the device is asked to play, or null for a video it cannot put together.
     private fun loadOf(media: PlayerMedia): JsonObject? {
         val url = media.url.substringBefore("#height=").takeIf { dashHeight(media.url) != null } ?: media.url
-        val kind = kindOf(url, media)
+        val kind = relay.kindOf(url, media)
         val sound =
             media.pairedAudio?.url ?: media.audios
                 .firstOrNull()
@@ -288,7 +288,7 @@ private class DeviceLink(override val device: CastDevice, private val wire: Cast
         val address = when {
             sound == null -> relay.address(url, media.headers)
 
-            kind.type != HlsType || kindOf(sound, media).type != HlsType -> return null
+            kind.type != HlsType || relay.kindOf(sound, media).type != HlsType -> return null
 
             else -> {
                 val joined = joinedPlaylist(relay.address(url, media.headers), relay.address(sound, media.headers))
@@ -331,22 +331,6 @@ private class DeviceLink(override val device: CastDevice, private val wire: Cast
                     )
                 },
             )
-        }
-    }
-
-    private class VideoKind(val type: String, val pieces: Boolean = false, val silent: Boolean = false)
-
-    // What a video is, by its first bytes, as neither the name nor the word of a site can be relied on.
-    private fun kindOf(url: String, media: PlayerMedia): VideoKind {
-        val (told, bytes) = relay.peek(url, media.headers) ?: (null to ByteArray(0))
-        val text = bytes.decodeToString()
-        return when {
-            text.trimStart('\uFEFF', ' ', '\n', '\r').startsWith("#EXTM3U") -> VideoKind(HlsType, "#EXT-X-MAP" in text)
-            "<MPD" in text -> VideoKind(DashType)
-            text.isEmpty() && media.type == "hls" -> VideoKind(HlsType)
-            text.isEmpty() && media.type == "dash" -> VideoKind(DashType)
-            told?.startsWith("video/") == true -> VideoKind(told.substringBefore(';'))
-            else -> VideoKind(typeOf(url.substringBefore('?')))
         }
     }
 
