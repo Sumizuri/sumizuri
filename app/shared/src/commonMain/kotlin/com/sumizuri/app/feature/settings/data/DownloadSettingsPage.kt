@@ -86,7 +86,6 @@ import com.sumizuri.app.ui.kit.setting.SettingIcon
 import com.sumizuri.app.ui.kit.setting.SettingRow
 import com.sumizuri.app.ui.kit.setting.SettingsSection
 import com.sumizuri.app.ui.kit.setting.SwitchSetting
-import com.sumizuri.app.ui.kit.text.NoteText
 import com.sumizuri.app.ui.language.pluralStringResource
 import com.sumizuri.app.ui.language.stringResource
 import kotlinx.coroutines.launch

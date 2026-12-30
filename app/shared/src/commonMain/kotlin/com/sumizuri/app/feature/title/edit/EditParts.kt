@@ -41,7 +41,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.sumizuri.app.data.model.Title
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.edit_cover_file

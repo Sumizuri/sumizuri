@@ -30,13 +30,17 @@ composeCompiler {
 kotlin {
     jvm()
 
-    // The desktop and Android both run on Java, so what uses the networking of Java is written once in jvmSharedMain.
+    // The desktop and Android both run on Java, so what uses the networking of Java is written once in jvmSharedMain. The desktop and the iPhone both draw with Skia, so what touches its pictures is written once in skikoMain.
     @OptIn(ExperimentalKotlinGradlePluginApi::class)
     applyDefaultHierarchyTemplate {
         common {
             group("jvmShared") {
                 withJvm()
                 withCompilations { it.target.platformType == KotlinPlatformType.androidJvm }
+            }
+            group("skiko") {
+                withJvm()
+                group("ios")
             }
         }
     }

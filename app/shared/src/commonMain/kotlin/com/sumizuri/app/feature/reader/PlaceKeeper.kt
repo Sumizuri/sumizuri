@@ -42,6 +42,9 @@ internal class PlaceKeeper(
     // The saves are written one after another in the order they were made, so an older place never lands on a newer one.
     private val writes = Mutex()
 
+    // A save is finished even when the reader closes right after it was asked for, which ends the scope.
+    private val saver = CoroutineScope(scope.coroutineContext + NonCancellable)
+
     private var jumpedAt = 0L
 
     // Where the last jump landed, until the reading goes on past it.
@@ -145,9 +148,8 @@ internal class PlaceKeeper(
         }
     }
 
-    // A save is finished even when the reader closes right after it was asked for, which ends the scope.
     private fun write(save: suspend () -> Unit) {
-        scope.launch(NonCancellable) {
+        saver.launch {
             writes.withLock {
                 try {
                     save()

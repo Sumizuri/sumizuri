@@ -20,7 +20,6 @@ import com.sumizuri.app.data.settings.SettingsRepository
 import com.sumizuri.app.data.sources.SourceRepository
 import com.sumizuri.app.data.text.enumNamed
 import com.sumizuri.app.data.text.nowMillis
-import com.sumizuri.app.source.Source
 import com.sumizuri.app.source.SourceManager
 import com.sumizuri.app.source.model.SourceChapter
 import com.sumizuri.app.source.model.SourceEntry

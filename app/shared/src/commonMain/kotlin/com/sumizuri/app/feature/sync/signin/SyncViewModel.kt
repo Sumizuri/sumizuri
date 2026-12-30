@@ -193,8 +193,6 @@ class SyncViewModel(
         return SyncStep.ChooseProfile(account, profiles, profileName)
     }
 
-    fun dismissProblem() = mutable.update { it.copy(problem = null) }
-
     private fun keep(server: SyncStep.Server, signed: SignedIn, accountKey: ByteArray): SyncAccount {
         val account =
             SyncAccount(

@@ -1,7 +1,7 @@
 package com.sumizuri.app.ui.kit.setting
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AltRoute
+import androidx.compose.material.icons.automirrored.outlined.AltRoute
 import androidx.compose.material.icons.outlined.AspectRatio
 import androidx.compose.material.icons.outlined.Audiotrack
 import androidx.compose.material.icons.outlined.DoubleArrow
@@ -76,7 +76,7 @@ internal fun playerSettingIconOf(title: StringResource): ImageVector? = when (ti
 
     Res.string.player_set_auto_skip -> Icons.Outlined.DoubleArrow
 
-    Res.string.elsewhere_group_hint -> Icons.Outlined.AltRoute
+    Res.string.elsewhere_group_hint -> Icons.AutoMirrored.Outlined.AltRoute
 
     Res.string.player_set_auto_server -> Icons.Outlined.SwapHoriz
 

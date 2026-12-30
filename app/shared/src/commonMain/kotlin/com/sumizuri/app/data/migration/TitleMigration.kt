@@ -3,7 +3,6 @@ package com.sumizuri.app.data.migration
 import androidx.room3.withWriteTransaction
 import com.sumizuri.app.data.db.AppDatabase
 import com.sumizuri.app.data.db.category.TitleCategoryEntity
-import com.sumizuri.app.data.db.chapter.ChapterEntity
 import com.sumizuri.app.data.download.SavedChapterMoves
 import com.sumizuri.app.data.download.SavedMove
 import com.sumizuri.app.data.library.ChapterCarry
