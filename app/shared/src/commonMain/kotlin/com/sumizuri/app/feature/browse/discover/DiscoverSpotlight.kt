@@ -39,6 +39,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,7 +84,9 @@ private const val StayMs = 7_000
 // The first few popular titles as wide cards that swipe sideways, each over a blurred copy of its cover with the cover laid on it like a print. Under them a thin bar for each card fills while it is on show and the next comes when it is full. Touching the cards stops that for good, a pointer over them holds it, and with motion turned down it never runs.
 @Composable
 internal fun Spotlight(picks: List<Pick>, details: Map<String, SourceEntry>, onOpen: (Pick) -> Unit) {
-    val pager = rememberPagerState { picks.size }
+    // The pager counts and names its cards at moments of its own, so both read the same list, or one more card than there are would be asked for as titles come in.
+    val cards by rememberUpdatedState(picks)
+    val pager = rememberPagerState { cards.size }
     val dragged by pager.interactionSource.collectIsDraggedAsState()
     val hover = remember { MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
@@ -121,9 +124,9 @@ internal fun Spotlight(picks: List<Pick>, details: Map<String, SourceEntry>, onO
                     pageSize = PageSize.Fixed(width),
                     contentPadding = PaddingValues(horizontal = side),
                     pageSpacing = if (wide) 12.dp else side * 2,
-                    key = { picks[it].key },
+                    key = { cards.getOrNull(it)?.key ?: it },
                 ) { index ->
-                    val pick = picks[index]
+                    val pick = cards.getOrNull(index) ?: return@HorizontalPager
                     SpotlightCard(
                         pick,
                         details[pick.key],
