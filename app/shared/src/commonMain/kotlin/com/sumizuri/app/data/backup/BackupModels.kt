@@ -67,6 +67,8 @@ data class ImportedTitle(
     val altNames: String = "",
     // The trackers the title is linked to, from backups of this app.
     val trackers: List<ImportedTrack> = emptyList(),
+    // The rules the title has of its own, as text.
+    val rules: String = "",
 )
 
 // A shelf of a backup. A rule is only there when the backup had one switched on.

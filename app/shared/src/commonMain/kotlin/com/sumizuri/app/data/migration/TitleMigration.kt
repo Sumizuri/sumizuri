@@ -7,6 +7,7 @@ import com.sumizuri.app.data.download.SavedChapterMoves
 import com.sumizuri.app.data.download.SavedMove
 import com.sumizuri.app.data.library.ChapterCarry
 import com.sumizuri.app.data.library.LibraryRepository
+import com.sumizuri.app.data.library.RuleRepository
 import com.sumizuri.app.data.library.movedTo
 import com.sumizuri.app.data.model.AltNames
 import com.sumizuri.app.data.model.Kind
@@ -22,6 +23,7 @@ data class MigrationPlan(val marked: Int, val matched: Int, val oldChapters: Int
 class TitleMigration(
     private val db: AppDatabase,
     private val library: LibraryRepository,
+    private val rules: RuleRepository,
     private val reading: ReaderSettingsRepository,
     private val focus: CoverFocusRepository,
     private val carry: ChapterCarry,
@@ -110,6 +112,7 @@ class TitleMigration(
             if (left.isNotEmpty()) moves += carry.bring(titleId, newId, only = left, withSaved = !keepOld)
         }
         library.edits.carryOver(titleId, newId, forget = !keepOld)
+        rules.carryOver(titleId, newId, forget = !keepOld)
         // The links to the trackers go along, so the title stays in step with them.
         for (link in db.trackerLinks().ofTitles(listOf(titleId))) {
             if (db.trackerLinks().get(newId, link.tracker, link.season) == null) {

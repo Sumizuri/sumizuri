@@ -138,6 +138,7 @@ fun readSumizuriBackup(root: JsonObject): ImportedBackup {
                 volumesId = entry.text("volumesId").ifEmpty { null },
                 ageRating = entry.int("ageRating"),
                 altNames = entry.text("altNames"),
+                rules = entry.text("rules"),
                 trackers = (entry["trackers"] as? JsonArray).orEmpty().mapNotNull {
                     runCatching { Lenient.decodeFromJsonElement(ImportedTrack.serializer(), it) }.getOrNull()
                 },
@@ -184,6 +185,10 @@ private fun ourShelf(shelf: JsonObject): ImportedShelf {
         conditions = shelf.text("conditions"),
         matchAll = (shelf["matchAll"] as? JsonPrimitive)?.booleanOrNull ?: true,
         adult = shelf.flag("adult"),
+        rules = shelf.text("rules"),
+        icon = shelf.text("icon"),
+        hidden = shelf.flag("hidden"),
+        most = shelf.int("most") ?: 0,
     )
     return ImportedShelf(name = name, excludeFromUpdate = stored.excludeFromUpdate, stored = stored)
 }

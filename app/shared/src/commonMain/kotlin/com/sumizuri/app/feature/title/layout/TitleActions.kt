@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
+import androidx.compose.material.icons.automirrored.outlined.Rule
 import androidx.compose.material.icons.outlined.CenterFocusStrong
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.CloudSync
@@ -35,6 +36,7 @@ import com.sumizuri.app.data.download.Online
 import com.sumizuri.app.data.model.Title
 import com.sumizuri.app.feature.elsewhere.OtherSourcesSheet
 import com.sumizuri.app.feature.lists.AddToListDialog
+import com.sumizuri.app.feature.rules.TitleRulesSheet
 import com.sumizuri.app.feature.title.TitleCallbacks
 import com.sumizuri.app.feature.title.TitleState
 import com.sumizuri.app.feature.title.chapter.ChapterOptionsSheet
@@ -52,6 +54,7 @@ import com.sumizuri.app.shared.resources.elsewhere_sources
 import com.sumizuri.app.shared.resources.library_remove
 import com.sumizuri.app.shared.resources.list_add_to
 import com.sumizuri.app.shared.resources.refresh
+import com.sumizuri.app.shared.resources.rules_title
 import com.sumizuri.app.shared.resources.title_action_background
 import com.sumizuri.app.shared.resources.title_action_edit
 import com.sumizuri.app.shared.resources.title_action_move
@@ -94,6 +97,7 @@ internal fun RowScope.TitleBarActions(
     }
     var lists by remember { mutableStateOf(false) }
     var others by remember { mutableStateOf(false) }
+    var rules by remember { mutableStateOf(false) }
     val web = title.webUrl?.takeIf { it.isNotBlank() }
     // The menu opens under its button, so the two are in one box.
     Box {
@@ -148,6 +152,12 @@ internal fun RowScope.TitleBarActions(
                 AppMenuDivider()
                 AppMenuLabel(stringResource(Res.string.title_menu_group))
                 item(stringResource(Res.string.title_action_edit), Icons.Outlined.Edit, action = calls.onEdit)
+                if (title.inLibrary) {
+                    item(stringResource(Res.string.rules_title), Icons.AutoMirrored.Outlined.Rule) {
+                        rules =
+                            true
+                    }
+                }
             }
             if (state.preview) AppMenuLabel(stringResource(Res.string.title_menu_group))
             web?.let { address ->
@@ -180,5 +190,6 @@ internal fun RowScope.TitleBarActions(
     }
     if (options) ChapterOptionsSheet(state, calls) { options = false }
     if (others) OtherSourcesSheet(title.id, calls.onFindOther) { others = false }
+    if (rules) TitleRulesSheet(title) { rules = false }
     if (lists) AddToListDialog(listOf(title.name to title.kind)) { lists = false }
 }

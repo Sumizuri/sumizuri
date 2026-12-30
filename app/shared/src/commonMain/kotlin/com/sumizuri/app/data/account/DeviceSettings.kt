@@ -17,6 +17,8 @@ private val DevicePrefixes = listOf(
     "sync.",
     // The entries found on other sources, kept by the ids of this device.
     "elsewhere.",
+    // The rules of single titles, kept by the ids of this device too.
+    "rules.",
 )
 
 // Single settings of the device, by their whole name.
@@ -36,6 +38,10 @@ private val DeviceNames = setOf(
     "library.update.wifiOnly",
     "library.update.notify",
     "library.update.noticeAsked",
+    "library.update.window",
+    "library.update.report",
+    "library.update.asked",
+    "library.update.speed",
     "player.lockLandscape",
     // Each device is asked by itself whether it may run them.
     "experimental.mihonExtensions",
