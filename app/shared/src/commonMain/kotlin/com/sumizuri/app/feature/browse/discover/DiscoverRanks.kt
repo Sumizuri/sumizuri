@@ -221,7 +221,7 @@ private fun ChartRow(pick: Shown, rank: Int?, ink: Float, saved: Boolean, showSo
                 overflow = TextOverflow.Ellipsis,
             )
             val genres = pick.genres.take(2)
-            val line = (if (showSource && pick.from.isNotBlank()) listOf(pick.from) else emptyList()) + genres
+            val line = listOfNotNull(pick.season, pick.from.takeIf { showSource && it.isNotBlank() }) + genres
             if (line.isNotEmpty()) {
                 Text(
                     line.joinToString("  ·  "),
