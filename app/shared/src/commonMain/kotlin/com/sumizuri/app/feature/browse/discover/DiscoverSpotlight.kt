@@ -210,6 +210,7 @@ private fun SpotlightCard(
     onClick: () -> Unit,
 ) {
     val entry = detail ?: pick.entry
+    val card = remember(pick, entry) { pick.named(entry.title.ifBlank { pick.entry.title }) }
     val shape = RoundedCornerShape(28.dp)
     val url = pick.title.coverUrl
     val soft = if (url.isNullOrBlank()) null else rememberSoftCover(imageRequest(url, sourceId = pick.source.id))
@@ -246,14 +247,14 @@ private fun SpotlightCard(
             Column(Modifier.weight(1f).padding(vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Seal(rank)
                 Text(
-                    entry.title.ifBlank { pick.entry.title },
+                    card.name,
                     style = if (wide) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                CardFacts(entry, pick)
+                CardFacts(entry, pick, card.season)
                 val story = entry.description?.trim().orEmpty()
                 if (story.isNotEmpty()) {
                     Text(
@@ -313,9 +314,9 @@ private fun Seal(rank: Int) {
     }
 }
 
-// The rating when the source gives one, the source and the first genres, on one quiet line.
+// The rating when the source gives one, the season the card opens, the source and the first genres, on one quiet line.
 @Composable
-private fun CardFacts(entry: SourceEntry, pick: Pick) {
+private fun CardFacts(entry: SourceEntry, pick: Pick, season: String?) {
     val genres = entry.genres
         .ifEmpty { pick.entry.genres }
         .map { it.trim() }
@@ -334,7 +335,7 @@ private fun CardFacts(entry: SourceEntry, pick: Pick) {
             )
         }
         Text(
-            (listOf(pick.source.name) + genres).joinToString("  ·  "),
+            (listOfNotNull(season, pick.source.name) + genres).joinToString("  ·  "),
             style = MaterialTheme.typography.labelLarge,
             color = Color.White.copy(alpha = 0.8f),
             maxLines = 1,

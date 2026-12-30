@@ -1,9 +1,11 @@
 package com.sumizuri.app.feature.browse.discover
 
+import com.sumizuri.app.data.library.CardName
 import com.sumizuri.app.data.library.ShowRules
+import com.sumizuri.app.data.library.cardName
 import com.sumizuri.app.data.library.foldName
+import com.sumizuri.app.data.library.oneEachShow
 import com.sumizuri.app.data.library.otherShows
-import com.sumizuri.app.data.library.seasonPlace
 import com.sumizuri.app.data.library.showName
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.model.Title
@@ -45,9 +47,11 @@ private const val GenresAsked = 2
 private const val EmptyTries = 4
 
 // A title a source offers on the Browse page, with the source it came from.
-internal class Pick(val source: InstalledSource, val entry: SourceEntry, rules: ShowRules = ShowRules()) : Shown {
+internal class Pick(val source: InstalledSource, val entry: SourceEntry, private val rules: ShowRules = ShowRules()) :
+    Shown {
+    private val card = named(entry.title)
     override val key: String = source.id + "|" + entry.url
-    override val title: Title = entry.asTitle(source.kind, source.id)
+    override val title: Title = entry.asTitle(source.kind, source.id).copy(name = card.name)
     override val name: String = sameName(entry.title)
 
     // The show it belongs to, so the seasons and parts of one show take one place where the rules join that kind.
@@ -57,19 +61,22 @@ internal class Pick(val source: InstalledSource, val entry: SourceEntry, rules: 
     val otherShows: List<String> =
         if (rules.joins(source.kind)) otherShows(entry.title, entry.names.drop(1), rules) else emptyList()
 
-    // Where it comes among the seasons of its show, the first season or the show alone first.
-    val seasonOrder: Int get() = seasonPlace(entry.title)
-    override val label: String get() = entry.title
+    override val label: String get() = card.name
+    override val season: String? get() = card.season
     override val from: String get() = source.name
     override val genres: List<String> get() = entry.genres
+
+    // What its card says for a name the source gave it, which is the show alone where the rules join that kind.
+    fun named(title: String): CardName = if (rules.joins(source.kind)) cardName(title, rules) else CardName(title)
 }
 
-// A title on Browse, from a source or from the library: its key, the title to draw, its name to compare, the words to show, where it is from and its genres.
+// A title on Browse, from a source or from the library: its key, the title to draw, its name to compare, the words to show, the season it opens when it stands for a show, where it is from and its genres.
 internal interface Shown {
     val key: String
     val title: Title
     val name: String
     val label: String
+    val season: String? get() = null
     val from: String
     val genres: List<String>
 }
@@ -219,7 +226,11 @@ internal class Feed(
                         } else if (got.isNotEmpty()) {
                             batch[installed.id] = got
                         }
-                        val fresh = oneEachShow(turns(batch.values.toList()).filter { it.show !in shown })
+                        val fresh = oneEachShow(
+                            turns(batch.values.toList()).filter { it.show !in shown },
+                            { it.show },
+                            { it.entry.title },
+                        )
                         mutable.update { it.copy(picks = before + fresh) }
                         if (ranOut) {
                             waiting.removeFirstOrNull()?.also {
@@ -332,10 +343,6 @@ internal class Feed(
         }
     }
 }
-
-// One title for each show, in the place the show first came, and the earliest season of it that came, by its shortest name, as the show alone has no subtitle.
-private fun oneEachShow(picks: List<Pick>): List<Pick> =
-    picks.groupBy { it.show }.values.map { same -> same.minWith(compareBy({ it.seasonOrder }, { it.label.length })) }
 
 // Lists taken in turn, one from each, with the same title kept once.
 private fun <T> turns(lists: List<List<T>>): List<T> {

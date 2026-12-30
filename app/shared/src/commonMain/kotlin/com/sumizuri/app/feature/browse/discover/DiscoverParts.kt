@@ -130,16 +130,16 @@ internal fun SuggestionCover(
             showUnread = false,
             onLongClick = hide,
         )
-        if (showSource) SourceLabel(pick)
+        val under = listOfNotNull(pick.season, pick.from.takeIf { showSource })
+        if (under.isNotEmpty()) UnderCover(under.joinToString(" · "))
     }
 }
 
-// The name of the source under a cover, for lists that mix sources.
+// The quiet line under a cover: the season it opens, and the source in lists that mix sources.
 @Composable
-internal fun SourceLabel(pick: Shown, modifier: Modifier = Modifier) {
+private fun UnderCover(words: String) {
     Text(
-        pick.from,
-        modifier,
+        words,
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.outline,
         maxLines = 1,

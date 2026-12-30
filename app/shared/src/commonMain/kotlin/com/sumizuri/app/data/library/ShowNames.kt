@@ -30,6 +30,11 @@ data class ShowRules(
             ::patternOf,
         )
     }
+
+    // The rules for the words on a card, which only take off what surely names a season or a part, so a subtitle or a number that may belong to the name stays.
+    internal val forCards: ShowRules by lazy {
+        copy(notes = false, years = false, subtitles = false, roman = false, numbers = false, cuts = emptyList())
+    }
     internal val neverKeys: Set<String> = never.map(::plainKey).filter { it.isNotEmpty() }.toSet()
 
     companion object {
@@ -215,6 +220,24 @@ fun showName(name: String, rules: ShowRules = ShowRules()): String {
     }
     return show.ifEmpty { plain }
 }
+
+// What the card of a joined show says: its name without the season, and the season or part the card opens when that is not the first.
+internal class CardName(val name: String, val season: String? = null)
+
+internal fun cardName(title: String, rules: ShowRules): CardName {
+    val whole = title.tidy()
+    val name = showName(whole, rules.forCards)
+    if (name == whole || !whole.startsWith(name)) return CardName(title)
+    val season = whole.removePrefix(name).trimStart(' ', ':', '-', ',')
+    val isFirst = seasonPlace(whole) == 1 && partNumber(whole) == null
+    return CardName(name, season.takeUnless { isFirst || it.isEmpty() })
+}
+
+// One title for each show, in the place the show first came, and the earliest season of it that came, by its shortest name, as the show alone has no subtitle.
+internal fun <T> oneEachShow(titles: List<T>, show: (T) -> String, name: (T) -> String): List<T> = titles
+    .groupBy(show)
+    .values
+    .map { same -> same.minWith(compareBy({ seasonPlace(name(it)) }, { name(it).length })) }
 
 // The show by the other names a source gives a title, as they are compared, so My Hero Academia and Boku no Hero Academia are one. A short name or one that many shows carry says too little.
 internal fun otherShows(title: String, names: List<String>, rules: ShowRules): List<String> {

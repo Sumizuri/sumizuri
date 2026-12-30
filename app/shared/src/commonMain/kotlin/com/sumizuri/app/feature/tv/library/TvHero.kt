@@ -114,7 +114,11 @@ internal fun TvHero(item: HeroItem, onPlay: (Long) -> Unit, onDetails: () -> Uni
                 overflow = TextOverflow.Ellipsis,
             )
             val line = if (offered != null) {
-                (offered.entry.genres.take(3) + offered.source.name).joinToString("  ·  ")
+                (
+                    listOfNotNull(
+                        offered.season,
+                    ) + offered.entry.genres.take(3) + offered.source.name
+                    ).joinToString("  ·  ")
             } else {
                 listOfNotNull(
                     next?.let {
