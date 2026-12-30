@@ -135,7 +135,9 @@ fun PageHost(page: Page, navigation: NavigationViewModel) {
                     navigation.push(Page.Migration(it))
                 }, {
                     navigation.push(Page.ThemeEditor(it))
-                }, { navigation.push(Page.Saved(it)) }) { navigation.push(Page.Controls(it)) }
+                }, { navigation.push(Page.Saved(it)) }, { navigation.push(Page.EditShelf(it)) }) {
+                    navigation.push(Page.Controls(it))
+                }
             }
         }
 

@@ -1,5 +1,7 @@
 package com.sumizuri.app.data.backup
 
+import com.sumizuri.app.data.library.RuleRepository
+import com.sumizuri.app.data.model.rules.OwnRules
 import com.sumizuri.app.data.lists.applyListMarks
 import com.sumizuri.app.data.lists.listMarksOf
 
@@ -29,6 +31,7 @@ class BackupRestorer(
     private val shelves: CategoryRepository,
     private val sources: SourceRepository,
     private val carry: ChapterCarry,
+    private val rules: RuleRepository,
 ) {
     suspend fun restore(backup: ImportedBackup, onProgress: (done: Int, total: Int) -> Unit, isCancelled: () -> Boolean, withSettings: Boolean = true): RestoreResult {
         backup.extras?.let { restoreExtras(it, withSettings) }
@@ -181,6 +184,8 @@ class BackupRestorer(
         if (bookmarked.isNotEmpty()) db.chapters().setBookmarkedMany(bookmarked, true)
         val on = title.shelves.mapNotNull { name -> shelfIds[key(name, title.kind.code)] ?: shelfIds[key(name, -1)] }.toSet()
         if (on.isNotEmpty()) shelves.change(listOf(id), on, emptySet())
+        // Its own rules, where it has none here yet.
+        if (title.rules.isNotEmpty() && rules.observeOf(id).first().isEmpty) rules.set(id, OwnRules.read(title.rules))
         // The trackers of the title, where it has no link to them yet.
         for (track in title.trackers) {
             if (db.trackerLinks().get(id, track.tracker, track.season) == null) db.trackerLinks().put(track.linkOf(id, title.kind.code))

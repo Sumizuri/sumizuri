@@ -31,6 +31,7 @@ import com.sumizuri.app.data.library.CoverFiles
 import com.sumizuri.app.data.library.EpisodeStills
 import com.sumizuri.app.data.library.KeptCovers
 import com.sumizuri.app.data.library.LibraryRepository
+import com.sumizuri.app.data.library.RuleRepository
 import com.sumizuri.app.data.library.SeasonCovers
 import com.sumizuri.app.data.library.StatisticsRepository
 import com.sumizuri.app.data.library.TitlePictures
@@ -108,6 +109,9 @@ import kotlin.time.Duration.Companion.milliseconds
 
 // How often the page cache is looked through for pages to let go.
 private const val SweepEveryMillis = 60_000L
+
+// How long after the app opened the read chapters are looked through.
+private const val TidyAfterMs = 30_000L
 
 // How long a profile that is left waits for its work to stop.
 private const val StopWithinMs = 5_000L
@@ -189,8 +193,9 @@ class AppContainer(
     // The models that read the words on manga pages, fetched only once the person asks for them.
     val pageModels = ModelStore(PageModels.pack, modelFolder(databasePath), work)
     val categories = CategoryRepository(database)
+    val rules = RuleRepository(database, library, categories)
     val lists = ListRepository(database)
-    val autoDownloads = AutoDownloads(library, categories, downloads, settings, work)
+    val autoDownloads = AutoDownloads(library, rules, downloads, settings, work)
 
     // A page from inside each chapter for the cells of the chapter grid, kept while the app runs.
     val chapterPictures = ChapterPictures(library, sources, manager, downloads)
@@ -206,10 +211,10 @@ class AppContainer(
     val trackers = Trackers(trackerAccounts, work, trackerApis, trackerSync::forget, trackerSync::afterSignIn)
         // A token that ends soon is renewed by its tracker before it is used.
         .also { trackers -> trackerAccounts.renewer = trackers::renew }
-    val sync = TitleSync(library, sources, manager, settings, carry, autoDownloads)
+    val sync = TitleSync(library, sources, manager, settings, carry, autoDownloads, rules)
     val updates = SourceUpdates(sources, repos, manager.repos, settings, jarSwitch)
     val focus = CoverFocusRepository(database)
-    val migration = TitleMigration(database, library, reading, focus, carry, savedMoves)
+    val migration = TitleMigration(database, library, rules, reading, focus, carry, savedMoves)
 
     // The same titles on the other sources, for when their own gives no chapter.
     val others = OtherSources(database, library, sources, manager, migration, settings)
@@ -229,7 +234,7 @@ class AppContainer(
 
     // The rules that join the seasons of one show on Browse.
     val showRules = ShowRulesRepository(database)
-    val restorer = BackupRestorer(database, categories, sources, carry)
+    val restorer = BackupRestorer(database, categories, sources, carry, rules)
     val backupWriter = BackupWriter(database)
     val matcher = SourceMatcher(database, library, sources, manager, carry, migration, repos)
 
@@ -302,6 +307,12 @@ class AppContainer(
         PageSnapshots.useFolder(snapshotFolder(databasePath))
         // Chapters that wait to be saved go on from where they were.
         downloads.start()
+        // Read chapters that were kept long enough go a while after the app opened, also where no check of the library runs.
+        work.launch {
+            rules.takeOldSkips()
+            delay(TidyAfterMs.milliseconds)
+            autoDownloads.tidy()
+        }
         // Pages of the reader that were not shown for five minutes are let go, on the main thread that uses them.
         sweeper.launch {
             while (true) {

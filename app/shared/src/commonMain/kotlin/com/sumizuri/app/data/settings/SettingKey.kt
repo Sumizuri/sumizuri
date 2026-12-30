@@ -122,6 +122,20 @@ object SettingKey {
     const val DownloadPagesAtOnce = "downloads.pagesAtOnce"
     const val DownloadChaptersAtOnce = "downloads.chaptersAtOnce"
     const val DownloadTryAgain = "downloads.tryAgain"
+    const val DownloadCharging = "downloads.charging"
+    const val DownloadWindow = "downloads.window"
+    const val DownloadPerSource = "downloads.perSource"
+    const val DownloadRest = "downloads.rest"
+    const val DownloadOrder = "downloads.order"
+    const val DownloadSort = "downloads.sort"
+    const val DownloadTries = "downloads.tries"
+    const val DownloadKeepFree = "downloads.keepFree"
+    const val DownloadMostRoom = "downloads.mostRoom"
+    const val DownloadMakeRoom = "downloads.makeRoom"
+    const val DownloadDeleteDays = "downloads.delete.days"
+    const val DownloadKeepFavorites = "downloads.delete.keepFavorites"
+    const val DownloadNewKinds = "downloads.new.kinds"
+    const val DownloadNewFavorites = "downloads.new.favoritesOnly"
     const val DownloadNew = "downloads.new"
     const val DownloadNewStarted = "downloads.new.startedOnly"
     const val DownloadNewLimit = "downloads.new.limit"
@@ -166,6 +180,21 @@ object SettingKey {
     const val UpdateCharging = "library.update.charging"
     const val UpdateNotify = "library.update.notify"
     const val NoticeAsked = "library.update.noticeAsked"
+
+    // The parent of the choices of the library check, the hours of the day it may run in, its speed, whose new chapters are told about, when the details are asked for, and what it leaves out besides.
+    const val UpdatePrefix = "library.update."
+    const val UpdateWindow = "library.update.window"
+    const val UpdateSpeed = "library.update.speed"
+    const val UpdateNotifyFor = "library.update.notifyFor"
+    const val UpdateDetails = "library.update.details"
+    const val UpdateUnreadOver = "library.update.unreadOver"
+    const val UpdateAsideDays = "library.update.asideDays"
+    const val UpdateRestMonths = "library.update.restMonths"
+    const val UpdateEarlyDays = "library.update.earlyDays"
+
+    // What the last check did, and when the titles with a pace of their own were last asked.
+    const val UpdateReport = "library.update.report"
+    const val UpdateAsked = "library.update.asked"
 
     // The most the image cache may keep on disk in megabytes, and the share of memory it may take in percent.
     const val ImageDiskMb = "cache.imageDiskMb"

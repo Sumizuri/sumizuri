@@ -867,7 +867,6 @@
     <string name="shelves_empty">Todavía no hay estantes. Agrega uno arriba.</string>
     <string name="shelves_delete">Eliminar</string>
     <string name="shelves_delete_message">Los títulos se quedan en la biblioteca.</string>
-    <string name="shelves_exclude">Excluir de las actualizaciones</string>
     <string name="shelves_edit">Editar estante</string>
     <string name="shelves_left_out">Excluido de las actualizaciones</string>
     <string name="shelves_kind">Tipo</string>
@@ -1117,9 +1116,7 @@
     <string name="download_wifi_waiting">Esperando Wi-Fi</string>
     <string name="download_pages_at_once">Páginas a la vez</string>
     <string name="download_chapters_at_once">Capítulos a la vez</string>
-    <string name="download_chapters_at_once_hint">Cada uno de una fuente distinta</string>
     <string name="download_try_again">Reintentar capítulos fallidos</string>
-    <string name="download_try_again_hint">Hasta tres veces, después de 1, 5 y 15 minutos</string>
     <string name="download_group_new">Capítulos nuevos</string>
     <string name="download_new">Descargar capítulos nuevos</string>
     <string name="download_new_hint">Cuando una actualización de la biblioteca encuentra capítulos nuevos, se descargan</string>
@@ -1127,8 +1124,6 @@
     <string name="download_new_started_hint">Se saltan los títulos sin ningún capítulo leído</string>
     <string name="download_new_limit">Máximo por título</string>
     <string name="download_no_limit">Sin límite</string>
-    <string name="download_skip_shelves">Saltar estantes</string>
-    <string name="download_skip_shelves_hint">A los títulos de estos estantes no se les descargan capítulos nuevos</string>
     <string name="download_group_ahead">Mientras lees</string>
     <string name="download_group_ahead_hint">Solo para títulos de tu biblioteca</string>
     <string name="download_ahead">Descargar por adelantado</string>
@@ -1185,11 +1180,9 @@
     <string name="update_charging_hint">Espera a que el dispositivo esté cargando, para ahorrar batería.</string>
     <string name="update_notify">Avisar de capítulos nuevos</string>
     <string name="update_notify_hint">Muestra una notificación cuando la búsqueda encuentra capítulos nuevos.</string>
-    <string name="update_shelves_hint">Excluye estantes de la búsqueda de actualizaciones.</string>
     <string name="update_group_schedule">Horario</string>
     <string name="update_group_exclusions">Exclusiones</string>
     <string name="update_skip_unread">Saltar títulos que llevas atrasados</string>
-    <string name="update_skip_unread_hint">No se revisan los títulos que todavía tienen capítulos sin leer.</string>
     <string name="update_smart">Actualización inteligente</string>
     <string name="update_smart_hint">Se salta los títulos cuyo siguiente capítulo todavía no toca, según cuándo salieron los anteriores.</string>
     <string name="source_missing_notice">La fuente %1$s no está instalada, así que este título no se puede actualizar ni leer. Vuelve a instalarla o migra el título a otra fuente.</string>

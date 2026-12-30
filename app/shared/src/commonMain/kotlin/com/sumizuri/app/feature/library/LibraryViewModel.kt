@@ -18,6 +18,7 @@ import com.sumizuri.app.data.model.library.LibraryPrefs
 import com.sumizuri.app.data.model.library.LibrarySection
 import com.sumizuri.app.data.model.library.SortRule
 import com.sumizuri.app.data.model.library.SourceBrief
+import com.sumizuri.app.data.model.library.shelf.ShelfFacts
 import com.sumizuri.app.data.model.library.shelf.forKind
 import com.sumizuri.app.data.settings.LibraryPrefsRepository
 import com.sumizuri.app.data.settings.SessionRepository
@@ -58,8 +59,8 @@ internal class Around(
     val updates: List<FeedItem>,
     // How many titles the last check left unchecked because the connection was lost.
     val unchecked: Int,
-    // The titles with something saved on the device.
-    val saved: Set<Long>,
+    // Which titles have something saved on the device or a tracker, and the languages of the sources.
+    val facts: ShelfFacts,
 )
 
 // The choices and the shelves as they are now, with the titles of the library.
@@ -133,10 +134,10 @@ class LibraryViewModel(
         combine(
             sources.installed,
             sync.progress,
-            combine(sync.failures, sync.unchecked, downloads.savedTitles, ::Triple),
+            combine(sync.failures, sync.unchecked, library.shelfFacts, ::Triple),
             library.history,
             library.updates,
-        ) { installed, progress, (failures, unchecked, saved), history, updates ->
+        ) { installed, progress, (failures, unchecked, facts), history, updates ->
             Around(
                 installed.associate { it.id to SourceBrief(it.name, it.lang) },
                 progress,
@@ -144,7 +145,7 @@ class LibraryViewModel(
                 history,
                 updates,
                 unchecked,
-                saved,
+                facts,
             )
         }
 
