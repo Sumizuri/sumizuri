@@ -6,27 +6,16 @@ import com.sumizuri.app.data.library.likeness
 import com.sumizuri.app.data.library.seasonQueries
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.tracker.TrackerId
-import io.ktor.client.HttpClient
-import io.ktor.client.plugins.HttpTimeout
-import io.ktor.client.request.post
-import io.ktor.client.request.setBody
-import io.ktor.client.statement.bodyAsText
-import io.ktor.http.ContentType
-import io.ktor.http.contentType
-import io.ktor.http.isSuccess
+import com.sumizuri.app.data.tracker.flag
+import com.sumizuri.app.data.tracker.list
+import com.sumizuri.app.data.tracker.long
+import com.sumizuri.app.data.tracker.obj
+import com.sumizuri.app.data.tracker.text
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonObjectBuilder
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 
 private const val Tag = "anilist"
@@ -37,8 +26,7 @@ private const val Alike = 0.75
 // The most names of one title that are asked for in one request.
 private const val MostTries = 8
 
-private const val Names = "title { romaji english native } synonyms"
-private const val Card = "id type format isAdult $Names coverImage { large } startDate { year }"
+private const val Card = "id type format isAdult $AniListNames coverImage { large } startDate { year }"
 
 // A title as AniList lists it, with the number MyAnimeList has for it.
 class AniListEntry(val id: Long, val malId: Long?)
@@ -57,7 +45,6 @@ class SimilarTitle(
 
 // Finds a title on AniList by its names, and the titles that go with it. It needs no account, and nothing is asked until a page wants it.
 class AniListLookup {
-    private val http = HttpClient { install(HttpTimeout) { requestTimeoutMillis = 10_000 } }
     private val lock = Mutex()
     private val found = HashMap<String, AniListEntry?>()
     private val similar = HashMap<Long, List<SimilarTitle>>()
@@ -72,7 +59,7 @@ class AniListLookup {
         val by = if (aniList != null) "id" else "idMal"
         return remembered("$by:${link.remoteId}:$type") {
             entryOf(
-                ask(
+                askAniList(
                     "query(\$id: Int) { Media($by: \$id, type: $type) { id idMal } }",
                 ) { put("id", link.remoteId) }["Media"],
             )
@@ -88,29 +75,23 @@ class AniListLookup {
             .take(MostTries)
         if (tries.isEmpty()) return null
         return remembered("${kind.name}:${tries.first().lowercase()}") {
-            val type = if (kind == Kind.Anime) "ANIME" else "MANGA"
-            val fields = tries.indices.joinToString(" ") {
-                "a$it: Page(perPage: 5) { media(search: \$s$it, type: $type) { id idMal format $Names } }"
-            }
-            val params = tries.indices.joinToString(", ") { "\$s$it: String" }
-            val data =
-                ask("query($params) { $fields }") { tries.forEachIndexed { index, name -> put("s$index", name) } }
-            tries.indices.firstNotNullOfOrNull { index -> best(tries[index], kind, data["a$index"]) }
+            val answers = searchAniList(tries, 5, "id idMal format $AniListNames") { kind == Kind.Anime }
+            tries.indices.firstNotNullOfOrNull { index -> best(tries[index], kind, answers[index]) }
         }
     }
 
     // The titles of the same story first, then those the people who liked it like, the most agreed on first.
     suspend fun similarTo(id: Long): List<SimilarTitle> {
         lock.withLock { similar[id] }?.let { return it }
-        val media = ask(
+        val media = askAniList(
             "query(\$id: Int) { Media(id: \$id) { " +
                 "relations { edges { relationType(version: 2) node { $Card } } } " +
                 "recommendations(sort: RATING_DESC, perPage: 25) { nodes { rating mediaRecommendation { $Card } } } } }",
-        ) { put("id", id) }["Media"] as? JsonObject
-        val related = media.list("relations", "edges").mapNotNull { card(it["node"], it.text("relationType")) }
+        ) { put("id", id) }["Media"].obj()
+        val related = media.rows("relations", "edges").mapNotNull { card(it["node"], it.text("relationType")) }
         val liked = media
-            .list("recommendations", "nodes")
-            .filter { (it.number("rating") ?: 0) > 0 }
+            .rows("recommendations", "nodes")
+            .filter { (it.long("rating") ?: 0) > 0 }
             .mapNotNull { card(it["mediaRecommendation"], null) }
         val all = (related + liked).distinctBy { it.id }
         lock.withLock { similar[id] = all }
@@ -125,23 +106,22 @@ class AniListLookup {
     }
 
     // The entry most alike to the name. For a novel the books win, as AniList lists them together with the comics of the same name.
-    private fun best(name: String, kind: Kind, answer: Any?): AniListEntry? = (answer as? JsonObject)
-        .list("media")
+    private fun best(name: String, kind: Kind, found: List<JsonObject>): AniListEntry? = found
         .filter { (it.text("format") == "NOVEL") == (kind == Kind.Novel) }
-        .map { it to likeness(name, namesOf(it)) }
+        .map { it to likeness(name, aniListNamesOf(it)) }
         .filter { it.second >= Alike }
         .maxByOrNull { it.second }
         ?.let { entryOf(it.first) }
 
-    private fun entryOf(media: Any?): AniListEntry? =
-        (media as? JsonObject)?.let { one -> one.number("id")?.let { AniListEntry(it, one.number("idMal")) } }
+    private fun entryOf(media: JsonElement?): AniListEntry? =
+        media.obj()?.let { one -> one.long("id")?.let { AniListEntry(it, one.long("idMal")) } }
 
     // Music and the like have no kind here, so they are left out.
-    private fun card(media: Any?, relation: String?): SimilarTitle? {
-        val one = media as? JsonObject ?: return null
-        val names = namesOf(one)
-        val title = one["title"] as? JsonObject
-        val name = title?.text("english") ?: title?.text("romaji") ?: names.firstOrNull() ?: return null
+    private fun card(media: JsonElement?, relation: String?): SimilarTitle? {
+        val one = media.obj() ?: return null
+        val names = aniListNamesOf(one)
+        val title = one["title"].obj()
+        val name = title.text("english") ?: title.text("romaji") ?: names.firstOrNull() ?: return null
         val kind = when {
             one.text("format") == "MUSIC" -> return null
             one.text("type") == "ANIME" -> Kind.Anime
@@ -149,38 +129,25 @@ class AniListLookup {
             else -> Kind.Manga
         }
         return SimilarTitle(
-            id = one.number("id") ?: return null,
+            id = one.long("id") ?: return null,
             name = name,
             names = names,
             kind = kind,
-            cover = (one["coverImage"] as? JsonObject)?.text("large"),
-            year = (one["startDate"] as? JsonObject)?.number("year")?.toInt(),
-            adult = (one["isAdult"] as? JsonPrimitive)?.booleanOrNull == true,
+            cover = one["coverImage"].obj().text("large"),
+            year = one["startDate"].obj().long("year")?.toInt(),
+            adult = one.flag("isAdult"),
             relation = relation,
         )
     }
-
-    private fun namesOf(media: JsonObject): List<String> {
-        val title = media["title"] as? JsonObject
-        val synonyms = (media["synonyms"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
-        return listOf("english", "romaji", "native").mapNotNull { title?.text(it) } + synonyms
-    }
-
-    private suspend fun ask(query: String, words: JsonObjectBuilder.() -> Unit): JsonObject {
-        val body = buildJsonObject {
-            put("query", query)
-            put("variables", buildJsonObject(words))
-        }
-        val answer = http.post("https://graphql.anilist.co") {
-            contentType(ContentType.Application.Json)
-            setBody(body.toString())
-        }
-        // A title AniList no longer has is answered as missing, which is an answer and no fault.
-        if (answer.status.value == 404) return JsonObject(emptyMap())
-        if (!answer.status.isSuccess()) throw IllegalStateException("AniList answered ${answer.status.value}")
-        return Json.parseToJsonElement(answer.bodyAsText()).jsonObject["data"] as? JsonObject ?: JsonObject(emptyMap())
-    }
 }
+
+// The objects in a list of an answer.
+private fun JsonObject?.rows(of: String, name: String): List<JsonObject> = this
+    ?.get(of)
+    .obj()
+    ?.get(name)
+    .list()
+    .mapNotNull { it.obj() }
 
 // Runs a lookup that a page can do without, and gives null when the site could not be asked.
 suspend fun <T> quietLookup(what: String, look: suspend () -> T?): T? = try {
@@ -190,15 +157,4 @@ suspend fun <T> quietLookup(what: String, look: suspend () -> T?): T? = try {
 } catch (error: Exception) {
     AppLog.info(Tag, "$what could not be looked up: ${error.message}")
     null
-}
-
-private fun JsonObject.text(key: String): String? =
-    (this[key] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
-
-private fun JsonObject.number(key: String): Long? = (this[key] as? JsonPrimitive)?.longOrNull
-
-private fun JsonObject?.list(vararg path: String): List<JsonObject> {
-    var at: JsonObject? = this
-    for (key in path.dropLast(1)) at = at?.get(key) as? JsonObject
-    return (at?.get(path.last()) as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
 }

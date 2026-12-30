@@ -300,8 +300,6 @@ class SyncHomeModel(
         mutable.update { it.copy(users = users, invites = invites, overview = overview, serverSettings = settings) }
     }
 
-    fun dismissProblem() = mutable.update { it.copy(problem = null) }
-
     companion object {
         const val NoLibrary = "no_library"
         const val KeyMismatch = SyncViewModel.KeyMismatch

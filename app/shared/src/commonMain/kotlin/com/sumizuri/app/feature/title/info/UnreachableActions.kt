@@ -74,7 +74,7 @@ internal fun UnreachableActions(state: TitleState, title: Title, calls: TitleCal
             style = MaterialTheme.typography.bodySmall,
             color = quiet,
         )
-        if (elsewhere && target != null) {
+        if (elsewhere) {
             InkButton({ calls.onContinue(target.id) }, Modifier.fillMaxWidth()) {
                 Text(stringResource(Res.string.elsewhere_read))
             }

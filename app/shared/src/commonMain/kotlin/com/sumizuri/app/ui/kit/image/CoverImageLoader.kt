@@ -55,7 +55,7 @@ fun coverImageLoader(
     }.build()
 
 // The loader of the pages of the reader. It has a disk cache of its own, so reading long chapters does not push the covers out of theirs, and no memory cache, since the reader keeps its pages cut up in the page cache.
-fun pageImageLoader(context: PlatformContext, images: ImageHost, diskMegabytes: Int = 256): ImageLoader = ImageLoader
+fun pageImageLoader(context: PlatformContext, images: ImageHost, diskMegabytes: Int): ImageLoader = ImageLoader
     .Builder(context)
     .components {
         add(LocalPictureFetcher.Factory())

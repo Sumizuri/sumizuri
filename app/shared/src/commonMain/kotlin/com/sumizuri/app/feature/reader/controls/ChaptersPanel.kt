@@ -46,7 +46,6 @@ import com.sumizuri.app.shared.resources.reader_reading_now
 import com.sumizuri.app.ui.kit.art.InkLinearProgressIndicator
 import com.sumizuri.app.ui.kit.card.CardPlace
 import com.sumizuri.app.ui.kit.card.cardRow
-import com.sumizuri.app.ui.kit.card.cardRowShape
 import com.sumizuri.app.ui.kit.dock.PanelHead
 import com.sumizuri.app.ui.kit.scroll.mouseDragScroll
 import com.sumizuri.app.ui.kit.setting.PartTabs

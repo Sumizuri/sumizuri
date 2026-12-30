@@ -6,9 +6,7 @@ import com.sumizuri.app.data.db.setting.SettingEntity
 import com.sumizuri.app.data.db.title.UnreadCount
 import com.sumizuri.app.data.migration.numberKey
 import com.sumizuri.app.data.model.Facet
-import com.sumizuri.app.data.model.chapterTags
 import com.sumizuri.app.data.model.facetsFrom
-import com.sumizuri.app.data.model.facetsOf
 import com.sumizuri.app.data.settings.HiddenFacetsPrefix
 import com.sumizuri.app.data.settings.HideDuplicatesKey
 import kotlinx.coroutines.ExperimentalCoroutinesApi

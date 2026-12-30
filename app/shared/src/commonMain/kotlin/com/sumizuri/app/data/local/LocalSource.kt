@@ -6,8 +6,6 @@ import com.sumizuri.app.data.storage.places.PlaceFiles
 import com.sumizuri.app.source.Source
 import com.sumizuri.app.source.SourceError
 import com.sumizuri.app.source.SourceResult
-import com.sumizuri.app.source.model.CommentPage
-import com.sumizuri.app.source.model.CommentSort
 import com.sumizuri.app.source.model.FilterGroup
 import com.sumizuri.app.source.model.SourceCatalog
 import com.sumizuri.app.source.model.SourceChapter
@@ -85,15 +83,6 @@ class LocalSource(
     override suspend fun filters(): SourceResult<List<FilterGroup>> = SourceResult.Ok(emptyList())
     override suspend fun catalogs(): SourceResult<List<SourceCatalog>> = SourceResult.Ok(emptyList())
     override suspend fun catalog(id: String, page: Int): SourceResult<List<SourceEntry>> = SourceResult.Ok(emptyList())
-    override suspend fun comments(entry: SourceEntry, sort: CommentSort, page: Int): SourceResult<CommentPage> =
-        SourceResult.Err(SourceError.NotImplemented("comments"))
-    override suspend fun chapterComments(
-        chapter: SourceChapter,
-        sort: CommentSort,
-        page: Int,
-    ): SourceResult<CommentPage> = SourceResult.Err(SourceError.NotImplemented("comments"))
-    override suspend fun commentReplies(commentId: String, page: Int): SourceResult<CommentPage> =
-        SourceResult.Err(SourceError.NotImplemented("comments"))
     override suspend fun sourcePreferences(): SourceResult<List<SourcePreference>> = SourceResult.Ok(emptyList())
     override suspend fun preferences(): Map<String, Any?> = emptyMap()
     override suspend fun setPreference(key: String, value: Any?) = Unit

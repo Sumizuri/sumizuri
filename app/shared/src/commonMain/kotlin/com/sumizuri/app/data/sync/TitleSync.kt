@@ -342,14 +342,14 @@ class TitleSync(
         return failed.size
     }
 
-    // The check that runs on its own, as often as the person chose, which is every hour until they change it. Zero hours means only when asked. The slack lets a check planned by the system run a little before the hour is full. Says whether a check ran.
-    suspend fun refreshLibraryIfDue(slackMs: Long = 0): Boolean {
-        if (!isDue(slackMs)) return false
+    // The check that runs on its own, as often as the person chose, which is every hour until they change it. Zero hours means only when asked. Says whether a check ran.
+    suspend fun refreshLibraryIfDue(): Boolean {
+        if (!isDue()) return false
         refreshLibrary()
         return true
     }
 
-    // Whether the check that runs on its own should run now: it is not off, none is running, and the last one is as old as the interval.
+    // Whether the check that runs on its own should run now: it is not off, none is running, and the last one is as old as the interval. The slack lets a check planned by the system run a little before the hour is full.
     suspend fun isDue(slackMs: Long = 0): Boolean {
         val hours = settings.number(SettingKey.UpdateHours, SettingKey.DefaultUpdateHours).first()
         return hours > 0 && mutableProgress.value == null && nowMillis() - settings.lastUpdateCheck() >= hours * HourMs - slackMs

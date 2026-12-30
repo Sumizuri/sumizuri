@@ -10,7 +10,6 @@ import com.sumizuri.app.data.elsewhere.OtherSources
 import com.sumizuri.app.data.elsewhere.OtherTitle
 import com.sumizuri.app.data.library.LibraryRepository
 import com.sumizuri.app.data.model.ChapterPlace
-import com.sumizuri.app.data.model.player.AudioPreference
 import com.sumizuri.app.data.model.player.PlayerPrefs
 import com.sumizuri.app.data.settings.PlayerPrefsRepository
 import com.sumizuri.app.data.settings.ReaderSettingsRepository
@@ -22,13 +21,8 @@ import com.sumizuri.app.playback.PlayerTrack
 import com.sumizuri.app.playback.hls.withStreamKeys
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.reader_chapter_gone
-import com.sumizuri.app.shared.resources.reader_source_missing
-import com.sumizuri.app.shared.resources.reader_source_off
-import com.sumizuri.app.source.SourceError
 import com.sumizuri.app.source.SourceManager
-import com.sumizuri.app.source.SourceResult
 import com.sumizuri.app.source.browser.ChallengeSolver
-import com.sumizuri.app.source.model.SourceChapter
 import com.sumizuri.app.source.model.SourceVideo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,13 +30,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import org.jetbrains.compose.resources.StringResource
 import kotlin.time.Duration.Companion.seconds
 
 // The episode list, the videos and the one that plays, behind the screen of the player. It opens episodes in place, picks the video the person likes, plays it from where it was left, keeps the place, starts again quietly when the connection drops, and goes on to the next episode when one ends.
