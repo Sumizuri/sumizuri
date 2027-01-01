@@ -76,7 +76,14 @@ data class SourceComment(
     // How many replies it has, and the ones the source gave with it. More can be asked for when there are more than it gave.
     val replyCount: Int = 0,
     val replies: List<SourceComment> = emptyList(),
+    // Whether the words carry marks for bold, links, quotes and spoilers, which are drawn as what they mean.
+    val marked: Boolean = false,
+    // What the person can do with it, when they are signed in where it is from.
+    val post: CommentPost? = null,
 )
+
+// A comment to a person signed in: its words as they were typed, whether they liked it, whether they wrote it, and whether it takes no answers.
+data class CommentPost(val words: String, val liked: Boolean, val mine: Boolean, val closed: Boolean)
 
 // One page of comments or replies. Whether another page follows and how many there are in all are known only when the source says so.
 data class CommentPage(val comments: List<SourceComment>, val hasNextPage: Boolean? = null, val total: Int? = null)

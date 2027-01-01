@@ -1,6 +1,7 @@
 package com.sumizuri.app.data.tracker
 
 import com.sumizuri.app.core.log.AppLog
+import com.sumizuri.app.data.anilist.awaited
 import com.sumizuri.app.data.db.AppDatabase
 import com.sumizuri.app.data.db.tracker.TrackerLinkEntity
 import com.sumizuri.app.data.download.canTellNetwork
@@ -87,7 +88,7 @@ class TrackerSync(
 
     suspend fun search(tracker: TrackerId, name: String, kind: Kind): List<TrackerMedia> {
         val account = accounts.signedIn(tracker)
-        return apis.of(tracker).search(account, name, kind)
+        return awaited { apis.of(tracker).search(account, name, kind) }
     }
 
     // The entries of the list of the person on the tracker that no title here is linked to, those being read first.

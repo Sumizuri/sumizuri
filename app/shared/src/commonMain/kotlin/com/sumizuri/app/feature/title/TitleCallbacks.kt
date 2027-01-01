@@ -5,6 +5,7 @@ import com.sumizuri.app.data.model.ChapterSort
 import com.sumizuri.app.data.model.Facet
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.feature.comments.CommentsTarget
+import com.sumizuri.app.feature.talks.TalksTarget
 import com.sumizuri.app.source.model.CastMember
 
 // The titles whose page last showed their volumes, so the page opens on them again while the app runs.
@@ -70,6 +71,8 @@ data class TitleCallbacks(
     // Opens a title that goes with this one: one in the library, or a search for one that is not, by its name and kind.
     val onOpenSaved: (Long) -> Unit = {},
     val onSearch: (String, Int) -> Unit = { _, _ -> },
+    // Opens what people say about the title on AniList.
+    val onTalks: (TalksTarget) -> Unit = {},
     val chapters: ChapterCallbacks,
     val selection: SelectionCallbacks,
     // Saving chapters to the device. A title whose chapters cannot be saved, such as a preview, has none.

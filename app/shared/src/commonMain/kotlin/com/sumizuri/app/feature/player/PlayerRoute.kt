@@ -53,7 +53,7 @@ private const val OpeningStepCount = 3
 
 // The page that plays an episode. It waits for the choices of the person so the subtitles start with the look they chose, then makes the engine and the session. The engine lets go when the page is left, and the session keeps the place first. The opening the reader has shows over it until the first frame is up.
 @Composable
-fun PlayerRoute(chapterId: Long, onBack: () -> Unit, opening: ChapterPlace? = null) {
+fun PlayerRoute(chapterId: Long, onBack: () -> Unit, opening: ChapterPlace? = null, onTalk: ((Long) -> Unit)? = null) {
     val container = LocalAppContainer.current
     // The screen turns at once, so the opening is already sideways while the episode comes in.
     PlayerWindow()
@@ -110,7 +110,7 @@ fun PlayerRoute(chapterId: Long, onBack: () -> Unit, opening: ChapterPlace? = nu
         EpisodeOpening(opening, state, player, turning, onBack)
     }) {
         // A TV has a player of its own, moved with the remote.
-        if (LocalTv.current) TvPlayerScreen(session, engine, onBack) else PlayerScreen(session, engine, onBack)
+        if (LocalTv.current) TvPlayerScreen(session, engine, onBack) else PlayerScreen(session, engine, onBack, onTalk)
         ElsewhereNote(state.elsewhere, visible = state.phase == PlayerPhase.Ready)
     }
 }

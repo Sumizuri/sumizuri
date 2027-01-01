@@ -3,6 +3,7 @@ package com.sumizuri.app.feature.player.overlay
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
+import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.HighQuality
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.Subtitles
@@ -22,6 +23,7 @@ import com.sumizuri.app.shared.resources.player_quality
 import com.sumizuri.app.shared.resources.player_settings_title
 import com.sumizuri.app.shared.resources.player_speed
 import com.sumizuri.app.shared.resources.player_subtitles
+import com.sumizuri.app.shared.resources.talks_action
 import com.sumizuri.app.ui.language.stringResource
 
 // One action of the island: its picture, its name, whether its choice is open, and what it does.
@@ -50,6 +52,7 @@ internal fun playerActions(
             .takeIf { hasAnyAudio(engine, video) || VideoChoice.versions(session.videos, video) != null },
         choice(Icons.Outlined.HighQuality, stringResource(Res.string.player_quality), Picker.Quality)
             .takeIf { session.videos.size > 1 },
+        calls.onTalk?.let { PlayerAction(Icons.Outlined.Forum, stringResource(Res.string.talks_action), false, it) },
         choice(Icons.Outlined.Speed, stringResource(Res.string.player_speed), Picker.Speed),
         choice(Icons.Outlined.Tune, stringResource(Res.string.player_settings_title), Picker.Settings),
     )

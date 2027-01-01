@@ -30,4 +30,10 @@ class ReaderActions(
     val onNearEnd: () -> Unit,
     // Opens the comments of a chapter.
     val onComments: (CommentsTarget) -> Unit,
+    // Opens what people say about a chapter on AniList, which the button for comments does when the source has none.
+    val onTalk: ((Long) -> Unit)? = null,
 )
+
+// What the button for comments does: the comments the source has, or else the discussions on AniList.
+internal fun ReaderActions.commentsOf(state: ReaderState): (() -> Unit)? =
+    state.comments?.let { target -> { onComments(target) } } ?: onTalk?.let { talk -> { talk(state.chapterId) } }

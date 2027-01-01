@@ -11,6 +11,8 @@ import com.sumizuri.app.data.model.ChapterPlace
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.feature.comments.CommentsTarget
 import com.sumizuri.app.feature.reader.ReaderRoute
+import com.sumizuri.app.feature.talks.TalksTarget
+import com.sumizuri.app.feature.talks.talksShown
 
 // Opens a chapter in what suits it: an episode in the player, and pages or words in the reader. It looks at the kind of the title first, and shows nothing until it knows.
 @Composable
@@ -19,6 +21,7 @@ fun ChapterRoute(
     onBack: () -> Unit,
     onOpenChapter: (Long) -> Unit,
     onOpenComments: (CommentsTarget) -> Unit,
+    onOpenTalks: (TalksTarget) -> Unit,
     // Opened from the reader, so it comes in without the opening card.
     quiet: Boolean = false,
 ) {
@@ -26,13 +29,17 @@ fun ChapterRoute(
     // What is known of the chapter is read once, to tell a video from a book and to give the reader its names and cover at once, and a chapter that is gone is left to the reader to say so.
     val looked by produceState<Looked?>(null, chapterId) { value = Looked(library.chapterPlace(chapterId)) }
     val place = looked?.place
+    // What people say about the chapter that is open, which may be a later one than the first.
+    val talk = place?.takeIf { talksShown(it.titleId, it.titleName, it.kind) }?.let {
+        { id: Long -> onOpenTalks(TalksTarget(it.titleId, it.titleName, it.kind.code, id)) }
+    }
     when {
         // Nothing is drawn for the moment it takes to tell a video from a book, so the page under it shows through and no black flashes.
         looked == null -> Box(Modifier.fillMaxSize())
 
-        place?.kind == Kind.Anime -> PlayerRoute(chapterId, onBack, opening = place)
+        place?.kind == Kind.Anime -> PlayerRoute(chapterId, onBack, opening = place, onTalk = talk)
 
-        else -> ReaderRoute(chapterId, onBack, onOpenChapter, onOpenComments, opening = place, quiet = quiet)
+        else -> ReaderRoute(chapterId, onBack, onOpenChapter, onOpenComments, talk, opening = place, quiet = quiet)
     }
 }
 

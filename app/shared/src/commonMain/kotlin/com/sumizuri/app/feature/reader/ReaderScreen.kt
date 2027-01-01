@@ -349,7 +349,7 @@ private fun Reader(state: ReaderState, actions: ReaderActions, translator: Reade
                             onBookmark = actions.onBookmark,
                             onOpenBrowser = state.webUrl?.let { address -> { openSite(address) } },
                             onPageMenu = if (state.isText) null else ({ show(DockPanel.Page) }),
-                            onComments = state.comments?.let { target -> { actions.onComments(target) } },
+                            onComments = actions.commentsOf(state),
                             onJump = jumpTo,
                             onOpenChapter = actions.onOpenChapter,
                             onMode = actions.onMode,

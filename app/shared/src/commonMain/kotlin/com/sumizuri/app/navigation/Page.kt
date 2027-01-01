@@ -4,6 +4,7 @@ import com.sumizuri.app.data.model.Repo
 import com.sumizuri.app.feature.comments.CommentsTarget
 import com.sumizuri.app.feature.settings.SettingsTarget
 import com.sumizuri.app.feature.settings.controls.ControlsPage
+import com.sumizuri.app.feature.talks.TalksTarget
 import com.sumizuri.app.source.model.SourceCatalog
 import com.sumizuri.app.source.model.SourceEntry
 import com.sumizuri.app.source.repo.InstalledSource
@@ -77,6 +78,9 @@ sealed interface Page {
 
     // The comments of a title or of one of its chapters, as its source has them.
     data class Comments(val target: CommentsTarget) : Page
+
+    // The discussions about a title on AniList.
+    data class Talks(val target: TalksTarget) : Page
 
     // The layouts of the profile to start from, each shown with the person's own reading.
     data object ProfileLayouts : Page

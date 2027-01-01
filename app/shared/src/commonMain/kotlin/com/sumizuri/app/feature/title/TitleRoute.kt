@@ -55,6 +55,7 @@ fun TitleRoute(titleId: Long, onBack: () -> Unit, onOpenChapter: (Long) -> Unit,
             onClearFocus = viewModel::onClearFocus,
             onOpenSaved = similar.onOpen,
             onSearch = similar.onSearch,
+            onTalks = similar.onTalks,
             onOpenPerson = { viewModel.onOpenPerson(it, onOpenFeed) },
             chapters = ChapterCallbacks(onOpenChapter, viewModel.chapters::onToggleRead, viewModel.chapters::onToggleBookmark, viewModel.chapters::onSelect),
             selection = SelectionCallbacks(

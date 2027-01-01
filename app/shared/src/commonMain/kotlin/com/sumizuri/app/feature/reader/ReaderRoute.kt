@@ -22,6 +22,7 @@ fun ReaderRoute(
     onBack: () -> Unit,
     onOpenChapter: (Long) -> Unit,
     onOpenComments: (CommentsTarget) -> Unit,
+    onTalk: ((Long) -> Unit)? = null,
     // What the opener already knows of the chapter, shown while the reader reads the rest.
     opening: ChapterPlace? = null,
     quiet: Boolean = false,
@@ -46,7 +47,7 @@ fun ReaderRoute(
     LaunchedEffect(viewModel) { viewModel.open() }
     DisposableEffect(viewModel) { onDispose { viewModel.onLeave() } }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.onHidden() }
-    val actions = remember(viewModel, container, scope, onBack, onOpenChapter, onOpenComments) {
+    val actions = remember(viewModel, container, scope, onBack, onOpenChapter, onOpenComments, onTalk) {
         ReaderActions(
             onProgress = viewModel::onProgress,
             onJump = viewModel::onJump,
@@ -71,6 +72,7 @@ fun ReaderRoute(
             onActive = viewModel::onActive,
             onNearEnd = viewModel::onNearEnd,
             onComments = onOpenComments,
+            onTalk = onTalk,
         )
     }
     ReaderScreen(state, actions, opening, quiet)

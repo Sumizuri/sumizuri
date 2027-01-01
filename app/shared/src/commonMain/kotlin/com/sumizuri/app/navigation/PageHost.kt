@@ -32,6 +32,8 @@ import com.sumizuri.app.feature.settings.SettingsTargetRoute
 import com.sumizuri.app.feature.settings.controls.ControlsRoute
 import com.sumizuri.app.feature.share.ImportRoute
 import com.sumizuri.app.feature.similar.SimilarOpen
+import com.sumizuri.app.feature.talks.TalksRoute
+import com.sumizuri.app.feature.talks.TalksTarget
 import com.sumizuri.app.feature.theme.ThemeEditorRoute
 import com.sumizuri.app.feature.title.PreviewRoute
 import com.sumizuri.app.feature.title.TitleRoute
@@ -67,7 +69,11 @@ fun PageHost(page: Page, navigation: NavigationViewModel) {
 
         is Page.ExtensionEditor -> ExtensionEditorRoute(page.sourceId, onBack = navigation::pop)
 
-        is Page.Comments -> CommentsRoute(page.target, onBack = navigation::pop)
+        is Page.Comments -> CommentsRoute(page.target, onBack = navigation::pop) {
+            navigation.push(Page.SettingsPage(SettingsTarget.TrackerAniList))
+        }
+
+        is Page.Talks -> TalksRoute(page.target, onBack = navigation::pop) { navigation.push(Page.Comments(it)) }
 
         is Page.BlockScript -> BlockScriptRoute(page.blockId, onBack = navigation::pop)
 
@@ -206,6 +212,7 @@ fun PageHost(page: Page, navigation: NavigationViewModel) {
             // The next chapter takes the place of this one, so back still leads to the title.
             onOpenChapter = { navigation.replaceTop(Page.Reader(it, fromReader = true)) },
             onOpenComments = { navigation.push(Page.Comments(it)) },
+            onOpenTalks = { navigation.push(Page.Talks(it)) },
             quiet = page.fromReader,
         )
 
@@ -260,6 +267,7 @@ private fun BackedPage(onBack: () -> Unit, content: @Composable () -> Unit) {
 private fun similarOpen(navigation: NavigationViewModel) = SimilarOpen(
     onOpen = { navigation.push(Page.Saved(it)) },
     onSearch = { name, kind -> navigation.push(Page.GlobalSearch(name, kind)) },
+    onTalks = { navigation.push(Page.Talks(it)) },
 )
 
 // The page that opens for a target of the settings.

@@ -3,8 +3,10 @@ package com.sumizuri.app.navigation
 import com.sumizuri.app.data.model.Repo
 import com.sumizuri.app.data.text.enumNamed
 import com.sumizuri.app.feature.comments.CommentsTarget
+import com.sumizuri.app.feature.profile.blocks.name
 import com.sumizuri.app.feature.settings.SettingsTarget
 import com.sumizuri.app.feature.settings.controls.ControlsPage
+import com.sumizuri.app.feature.talks.TalksTarget
 import com.sumizuri.app.source.model.SourceCatalog
 import com.sumizuri.app.source.model.SourceEntry
 import com.sumizuri.app.source.repo.InstalledSource
@@ -149,6 +151,20 @@ internal object PlaceJson {
                                     put("name", page.target.name)
                                     page.target.chapterUrl?.let { put("chapter", it) }
                                     page.target.chapterName?.let { put("chapterName", it) }
+                                    page.target.talk?.let { put("talk", it) }
+                                    if (page.target.ahead) put("ahead", true)
+                                }
+
+                                is Page.Talks -> {
+                                    put("type", "talks")
+                                    put("title", page.target.titleId)
+                                    put("name", page.target.name)
+                                    put("kind", page.target.kind)
+                                    page.target.chapterId?.let { put("chapter", it) }
+                                    page.target.source?.let {
+                                        put("source", it.sourceId)
+                                        put("url", it.url)
+                                    }
                                 }
 
                                 is Page.Preview -> {
@@ -245,9 +261,27 @@ internal object PlaceJson {
                     val source = text("source") ?: return@mapNotNull null
                     val url = text("url") ?: return@mapNotNull null
                     Page.Comments(
-                        CommentsTarget(source, url, text("name").orEmpty(), text("chapter"), text("chapterName")),
+                        CommentsTarget(
+                            source,
+                            url,
+                            text("name").orEmpty(),
+                            text("chapter"),
+                            text("chapterName"),
+                            text("talk")?.toLongOrNull(),
+                            text("ahead") == "true",
+                        ),
                     )
                 }
+
+                "talks" -> Page.Talks(
+                    TalksTarget(
+                        text("title")?.toLongOrNull() ?: 0,
+                        text("name") ?: return@mapNotNull null,
+                        text("kind")?.toIntOrNull() ?: 0,
+                        text("chapter")?.toLongOrNull(),
+                        text("source")?.let { CommentsTarget(it, text("url").orEmpty(), text("name").orEmpty()) },
+                    ),
+                )
 
                 "preview" -> {
                     val source = installed.firstOrNull { it.id == text("source") } ?: return@mapNotNull null
