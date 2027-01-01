@@ -1,18 +1,17 @@
 package com.sumizuri.app.feature.comments
 
+import kotlinx.coroutines.flow.drop
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sumizuri.app.data.anilist.Talks
 import com.sumizuri.app.data.sources.SourceRepository
-import com.sumizuri.app.source.Source
 import com.sumizuri.app.source.SourceError
 import com.sumizuri.app.source.SourceManager
 import com.sumizuri.app.source.SourceResult
 import com.sumizuri.app.source.browser.ChallengeSolver
 import com.sumizuri.app.source.model.CommentPage
 import com.sumizuri.app.source.model.CommentSort
-import com.sumizuri.app.source.model.SourceChapter
 import com.sumizuri.app.source.model.SourceComment
-import com.sumizuri.app.source.model.SourceEntry
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,6 +25,10 @@ data class CommentsTarget(
     val name: String,
     val chapterUrl: String? = null,
     val chapterName: String? = null,
+    // The number of a discussion on AniList, which is then read instead of the source.
+    val talk: Long? = null,
+    // Whether it is about an episode or a chapter the person did not get to yet, so it is not shown before they say so.
+    val ahead: Boolean = false,
 )
 
 // The replies of one comment that were asked for: the ones there are, the last page asked, and whether there are no more, one is being asked or asking failed.
@@ -52,28 +55,42 @@ data class CommentsState(
     val error: String? = null,
     val challengeUrl: String? = null,
     val missing: Boolean = false,
+    // What the comments answer, the page they are on, and the orders they can be read in.
+    val opening: SourceComment? = null,
+    val address: String? = null,
+    val orders: List<CommentSort> = emptyList(),
     // Whether the source gives the replies of a comment, and the replies asked for so far by the key of their comment.
     val canLoadReplies: Boolean = false,
     val replies: Map<String, RepliesState> = emptyMap(),
+    val post: PostState = PostState(),
 )
 
 // What tells one comment from another, when a page comes back with some of the ones before it.
 internal fun SourceComment.key(): String = id ?: "$author|$postedAt|${text.hashCode()}"
 
-// Reads the comments of a title or a chapter from its source a page at a time, again from the start when the order changes or the person asks, and the replies of a comment when asked.
+// Reads the comments of a title or a chapter from its source, or those of a discussion on AniList, a page at a time, again from the start when the order changes or the person asks, and the replies of a comment when asked.
 class CommentsViewModel(
     private val target: CommentsTarget,
     private val sources: SourceRepository,
     private val manager: SourceManager,
     private val solver: ChallengeSolver,
+    private val talks: Talks,
 ) : ViewModel() {
     private val mutable = MutableStateFlow(CommentsState())
     val state: StateFlow<CommentsState> = mutable
     private var job: Job? = null
-    private var source: Source? = null
+    private var feed: CommentFeed? = null
+
+    // Writing in a discussion on AniList, or null for the comments of a source, which can only be read.
+    val posting: CommentPosting? =
+        target.talk?.let { CommentPosting(talks, it, mutable, viewModelScope) { load() } }
 
     init {
         load()
+        // Someone who signed in from this page can write as soon as they are back.
+        if (target.talk != null) {
+            viewModelScope.launch { talks.signedIn.drop(1).collect { if (it != null) load() } }
+        }
     }
 
     fun onSort(sort: CommentSort) {
@@ -97,11 +114,11 @@ class CommentsViewModel(
     fun onMore() {
         val now = mutable.value
         if (now.loading || now.loadingMore || now.ended || now.error != null) return
-        val opened = source ?: return
+        val opened = feed ?: return
         val next = now.page + 1
         mutable.update { it.copy(loadingMore = true, moreError = null) }
         job = viewModelScope.launch {
-            when (val result = fetch(opened, now.sort, next)) {
+            when (val result = opened.page(now.sort, next)) {
                 is SourceResult.Ok -> mutable.update { it.withPage(result.value, next) }
                 is SourceResult.Err -> mutable.update { it.copy(loadingMore = false, moreError = result.error.message) }
             }
@@ -111,13 +128,13 @@ class CommentsViewModel(
     // The next page of replies to a comment, the first one when none were asked yet.
     fun onReplies(comment: SourceComment) {
         val id = comment.id ?: return
-        val opened = source ?: return
+        val opened = feed ?: return
         val was = mutable.value.replies[id] ?: RepliesState(replies = comment.replies)
         if (was.loading || was.ended) return
         val next = was.page + 1
         mutable.update { it.copy(replies = it.replies + (id to was.copy(loading = true, error = null))) }
         viewModelScope.launch {
-            val result = opened.commentReplies(id, next)
+            val result = opened.replies(id, next)
             mutable.update { now ->
                 val current = now.replies[id] ?: was
                 val updated = when (result) {
@@ -141,35 +158,41 @@ class CommentsViewModel(
         job?.cancel()
         job = viewModelScope.launch {
             mutable.update { it.copy(loading = true, error = null, challengeUrl = null, missing = false, comments = emptyList(), page = 0, ended = false, loadingMore = false, moreError = null, total = null, replies = emptyMap()) }
-            val installed = sources.find(target.sourceId)?.takeIf { it.enabled }
-            if (installed == null) {
-                mutable.update { it.copy(loading = false, missing = true) }
-                return@launch
-            }
-            val opened = when (val result = manager.open(installed)) {
-                is SourceResult.Err -> return@launch fail(result.error)
-                is SourceResult.Ok -> result.value
-            }
-            source = opened
-            mutable.update { it.copy(canLoadReplies = opened.info.hasCommentReplies) }
-            when (val result = fetch(opened, mutable.value.sort, 1)) {
-                is SourceResult.Ok -> mutable.update { it.copy(loading = false).withPage(result.value, 1) }
+            val opened = open() ?: return@launch
+            feed = opened
+            mutable.update { it.copy(canLoadReplies = opened.canLoadReplies, orders = opened.orders) }
+            when (val result = opened.page(mutable.value.sort, 1)) {
+                is SourceResult.Ok -> mutable.update {
+                    it
+                        .copy(loading = false, opening = opened.opening, address = opened.address, post = it.post.copy(me = opened.me, closed = opened.closed, own = opened.own))
+                        .withPage(result.value, 1)
+                }
+
                 is SourceResult.Err -> fail(result.error)
             }
         }
     }
 
-    private fun fail(error: SourceError) {
-        mutable.update { it.copy(loading = false, error = error.message, challengeUrl = (error as? SourceError.Challenge)?.url) }
+    // Where the comments are read from, or null when that cannot be asked, which the page then says.
+    private suspend fun open(): CommentFeed? {
+        target.talk?.let { return TalkFeed(talks, it) }
+        val installed = sources.find(target.sourceId)?.takeIf { it.enabled }
+        if (installed == null) {
+            mutable.update { it.copy(loading = false, missing = true) }
+            return null
+        }
+        return when (val result = manager.open(installed)) {
+            is SourceResult.Err -> {
+                fail(result.error)
+                null
+            }
+
+            is SourceResult.Ok -> SourceFeed(result.value, target)
+        }
     }
 
-    private suspend fun fetch(opened: Source, sort: CommentSort, page: Int): SourceResult<CommentPage> {
-        val chapterUrl = target.chapterUrl
-        return if (chapterUrl != null) {
-            opened.chapterComments(SourceChapter(url = chapterUrl, title = target.chapterName.orEmpty()), sort, page)
-        } else {
-            opened.comments(SourceEntry(url = target.url, title = target.name), sort, page)
-        }
+    private fun fail(error: SourceError) {
+        mutable.update { it.copy(loading = false, error = error.message, challengeUrl = (error as? SourceError.Challenge)?.url) }
     }
 
     // A page added to the list, less the comments it already has.

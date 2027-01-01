@@ -2,20 +2,17 @@ package com.sumizuri.app.data.tracker
 
 import com.sumizuri.app.BuildInfo
 import com.sumizuri.app.core.log.AppLog
+import com.sumizuri.app.data.anilist.askAniList
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.text.nowMillis
 import io.ktor.client.request.header
-import io.ktor.client.request.setBody
-import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Parameters
-import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 import kotlin.math.roundToInt
 
 private const val Api = "https://api.myanimelist.net/v2"
@@ -121,24 +118,25 @@ class MalClient : TrackerApi {
         }
     }
 
+    private suspend fun ofAniList(query: String): JsonObject = try {
+        askAniList(query) {}
+    } catch (error: CancellationException) {
+        throw error
+    } catch (problem: TrackerProblem) {
+        throw problem
+    } catch (error: IllegalStateException) {
+        throw TrackerProblem.Other(error.message.orEmpty())
+    } catch (error: Exception) {
+        throw TrackerProblem.Offline
+    }
+
     // AniList keeps the MyAnimeList id of each of its titles, so up to fifty are turned into MyAnimeList ids with one question to AniList, which needs no sign in.
     override suspend fun fromAniList(account: TrackerAccount, refs: List<AniListRef>): Map<Long, TrackerMedia> =
         buildMap {
             for (part in refs.chunked(50)) {
                 val ids = part.joinToString(",") { it.id.toString() }
                 val query = "query { Page(perPage: 50) { media(id_in: [$ids]) { id idMal } } }"
-                val answer = http
-                    .send(HttpMethod.Post, "https://graphql.anilist.co") {
-                        contentType(ContentType.Application.Json)
-                        header("Accept", "application/json")
-                        setBody(buildJsonObject { put("query", query) }.toString())
-                    }.orThrow("AniList")
-                val malOf = answer
-                    .json()
-                    .obj()
-                    ?.get("data")
-                    .obj()
-                    ?.get("Page")
+                val malOf = ofAniList(query)["Page"]
                     .obj()
                     ?.get("media")
                     .list()

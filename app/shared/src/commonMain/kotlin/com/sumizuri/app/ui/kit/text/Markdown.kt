@@ -22,6 +22,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -62,19 +63,31 @@ private enum class Alert(val label: StringResource) {
     Caution(Res.string.markdown_caution),
 }
 
-// Release notes and the like as they are written on GitHub and GitLab: headings, lists, quotes and notes, code, rules, and bold, italic, struck, code and links inside the lines. Comments and the common HTML tags are left out, and anything else shows as plain text.
+// Release notes and the like as they are written on GitHub and GitLab: headings, lists, quotes and notes, code, rules, and bold, italic, struck, code and links inside the lines. Comments and the common HTML tags are left out, and anything else shows as plain text. Words of strangers can say which addresses may be opened, and the others are written out with no link.
 @Composable
-fun MarkdownText(text: String, modifier: Modifier = Modifier) {
+fun MarkdownText(
+    text: String,
+    modifier: Modifier = Modifier,
+    words: TextStyle = MaterialTheme.typography.bodyMedium,
+    opens: (String) -> Boolean = { true },
+) {
     val blocks = remember(text) { blocksOf(text.replace(Comment, "")) }
     val colors = MaterialTheme.colorScheme
     val styles = InlineStyles(
         TextLinkStyles(SpanStyle(color = colors.primary, textDecoration = TextDecoration.Underline)),
         SpanStyle(fontFamily = FontFamily.Monospace, background = colors.surfaceContainerHighest),
+        opens,
+        words,
     )
     Blocks(blocks, styles, modifier)
 }
 
-private class InlineStyles(val links: TextLinkStyles, val code: SpanStyle)
+private class InlineStyles(
+    val links: TextLinkStyles,
+    val code: SpanStyle,
+    val opens: (String) -> Boolean,
+    val words: TextStyle,
+)
 
 @Composable
 private fun Blocks(blocks: List<Block>, styles: InlineStyles, modifier: Modifier = Modifier) {
@@ -93,7 +106,7 @@ private fun Blocks(blocks: List<Block>, styles: InlineStyles, modifier: Modifier
                     fontWeight = FontWeight.Bold,
                 )
 
-                is Block.Paragraph -> Text(inline(block.text, styles), style = MaterialTheme.typography.bodyMedium)
+                is Block.Paragraph -> Text(inline(block.text, styles), style = styles.words)
 
                 is Block.Item -> Row(
                     Modifier.padding(start = (block.depth * 16).dp),
@@ -102,10 +115,10 @@ private fun Blocks(blocks: List<Block>, styles: InlineStyles, modifier: Modifier
                     Text(
                         block.mark,
                         Modifier.widthIn(min = 14.dp),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = styles.words,
                         color = colors.primary,
                     )
-                    Text(inline(block.text, styles), style = MaterialTheme.typography.bodyMedium)
+                    Text(inline(block.text, styles), style = styles.words)
                 }
 
                 is Block.Code -> Text(
@@ -248,6 +261,15 @@ private val Inline =
         """\*\*(.+?)\*\*|__(.+?)__|`([^`]+)`|\[([^\]]+)]\(([^)\s]+)\)|(?<![\w*])\*(?!\s)(.+?)\*(?!\w)|(?<!\w)_(?!\s)(.+?)_(?!\w)|(https?://[^\s)]+)|!\[([^\]]*)]\(([^)\s]+)\)|~~(.+?)~~""",
     )
 
+// Words that lead to an address, or both written out when that address is not one to open, so nothing hides where it leads.
+private fun AnnotatedString.Builder.link(words: String, address: String, styles: InlineStyles) {
+    if (styles.opens(address)) {
+        withLink(LinkAnnotation.Url(address, styles.links)) { append(words) }
+    } else {
+        append(if (words == address) address else "$words ($address)")
+    }
+}
+
 private fun inline(text: String, styles: InlineStyles): AnnotatedString = buildAnnotatedString {
     var at = 0
     for (match in Inline.findAll(text)) {
@@ -260,17 +282,15 @@ private fun inline(text: String, styles: InlineStyles): AnnotatedString = buildA
 
             groups[3].isNotEmpty() -> withStyle(styles.code) { append(groups[3]) }
 
-            groups[4].isNotEmpty() -> withLink(LinkAnnotation.Url(groups[5], styles.links)) { append(groups[4]) }
+            groups[4].isNotEmpty() -> link(groups[4], groups[5], styles)
 
             groups[6].isNotEmpty() || groups[7].isNotEmpty() -> withStyle(SpanStyle(fontStyle = FontStyle.Italic)) {
                 append(groups[6].ifEmpty { groups[7] })
             }
 
-            groups[8].isNotEmpty() -> withLink(LinkAnnotation.Url(groups[8], styles.links)) { append(groups[8]) }
+            groups[8].isNotEmpty() -> link(groups[8], groups[8], styles)
 
-            groups[10].isNotEmpty() -> withLink(LinkAnnotation.Url(groups[10], styles.links)) {
-                append(groups[9].ifEmpty { groups[10] })
-            }
+            groups[10].isNotEmpty() -> link(groups[9].ifEmpty { groups[10] }, groups[10], styles)
 
             groups[11].isNotEmpty() -> withStyle(
                 SpanStyle(textDecoration = TextDecoration.LineThrough),

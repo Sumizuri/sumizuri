@@ -12,6 +12,9 @@ import com.sumizuri.app.data.anilist.AniListLookup
 import com.sumizuri.app.data.anilist.FillerMarks
 import com.sumizuri.app.data.anilist.ShowNumbers
 import com.sumizuri.app.data.anilist.SkipTimes
+import com.sumizuri.app.data.anilist.TalkEntries
+import com.sumizuri.app.data.anilist.Talks
+import com.sumizuri.app.data.anilist.TalksMissing
 import com.sumizuri.app.data.appupdate.AppUpdater
 import com.sumizuri.app.data.backup.AutoBackups
 import com.sumizuri.app.data.backup.BackupRestorer
@@ -218,7 +221,11 @@ class AppContainer(
 
     // The tracking sites this profile is signed in to.
     private val trackerAccounts = TrackerAccounts(settings, work)
-    private val trackerApis = TrackerApis(AniListClient())
+    private val aniListClient = AniListClient()
+    private val trackerApis = TrackerApis(aniListClient)
+    val talks = Talks(trackerAccounts, aniListClient)
+    val talksMissing = TalksMissing(database)
+    val talkEntries = TalkEntries(database)
 
     // Keeps the linked titles the same as their entries on the trackers.
     val trackerSync = TrackerSync(database, trackerAccounts, settings, trackerApis, TrackerUse(settings), work)

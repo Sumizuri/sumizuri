@@ -15,6 +15,8 @@ internal class OverlayCalls(
     val onScrubEnd: () -> Unit,
     val onOpen: (Picker) -> Unit,
     val onLock: () -> Unit,
+    // Opens what people say about the episode on AniList.
+    val onTalk: (() -> Unit)? = null,
     val onFullscreen: (() -> Unit)?,
     val onFit: () -> Unit,
     // Asks the engine for the small picture of a spot on the seek bar.

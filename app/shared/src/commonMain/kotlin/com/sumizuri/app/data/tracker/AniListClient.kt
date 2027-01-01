@@ -1,7 +1,8 @@
 package com.sumizuri.app.data.tracker
 
 import com.sumizuri.app.BuildInfo
-import com.sumizuri.app.core.log.AppLog
+import com.sumizuri.app.data.anilist.AniListPace
+import com.sumizuri.app.data.anilist.awaited
 import com.sumizuri.app.data.json.long
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.text.nowMillis
@@ -19,9 +20,6 @@ import io.ktor.http.isSuccess
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -32,7 +30,6 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
-import kotlin.time.Duration.Companion.milliseconds
 
 private const val Api = "https://graphql.anilist.co"
 
@@ -46,13 +43,9 @@ data class EntrySave(
     val entryId: Long? = null,
 )
 
-// Talks to AniList. Signing in is the way AniList has for apps: the person allows the app on the site of AniList, which then opens the app again with a token. Only the id of the app is used for it, as an app cannot keep a secret. AniList takes only so many requests a minute, so searches and writes go many to a request, and the requests go one at a time at the pace AniList says.
+// Talks to AniList. Signing in is the way AniList has for apps: the person allows the app on the site of AniList, which then opens the app again with a token. Only the id of the app is used for it, as an app cannot keep a secret. AniList takes only so many requests a minute, so searches and writes go many to a request.
 class AniListClient {
     private val http = HttpClient { install(HttpTimeout) { requestTimeoutMillis = 30_000 } }
-    private val gate = Mutex()
-
-    // How many requests AniList said are left this minute.
-    private var left = Int.MAX_VALUE
 
     // Whether this build has the id AniList gave the app, without which nobody can sign in.
     val hasKey: Boolean get() = BuildInfo.AniListClientId.isNotEmpty()
@@ -64,10 +57,9 @@ class AniListClient {
     // The account a token belongs to, which also proves the token works. The token lasts for the seconds AniList said, or a year when it said nothing.
     suspend fun account(token: String, lastsSeconds: Long?): TrackerAccount {
         val viewer =
-            ask(
-                token,
-                "query { Viewer { id name avatar { medium } mediaListOptions { scoreFormat } } }",
-            )["Viewer"] as? JsonObject
+            awaited {
+                ask(token, "query { Viewer { id name avatar { medium } mediaListOptions { scoreFormat } } }")
+            }["Viewer"] as? JsonObject
                 ?: throw TrackerProblem.Refused
         val id = viewer.long("id") ?: throw TrackerProblem.Refused
         return TrackerAccount(
@@ -203,6 +195,10 @@ class AniListClient {
             }.distinctBy { it.first.mediaId }
     }
 
+    // Asks something about the discussions as the person.
+    internal suspend fun talk(token: String, query: String, variables: JsonObject): JsonObject =
+        awaited { ask(token, query, variables) }
+
     suspend fun delete(token: String, entryId: Long) {
         ask(token, DeleteQuery, buildJsonObject { put("id", entryId) })
     }
@@ -244,12 +240,14 @@ class AniListClient {
         variables: JsonObject = JsonObject(emptyMap()),
         partial: Boolean = false,
     ): JsonObject = withContext(Dispatchers.IO) {
-        val answer = paced { send(token, query, variables) }
+        val answer = AniListPace.send { send(token, query, variables) }
         val body = runCatching { Json.parseToJsonElement(answer.bodyAsText()).jsonObject }.getOrNull()
         // AniList says why in its own words, such as Invalid token for a token that ended.
-        val said = ((body?.get("errors") as? JsonArray)?.firstOrNull() as? JsonObject)?.get("message")?.let {
-            (it as? JsonPrimitive)?.content
-        }
+        val fault = (body?.get("errors") as? JsonArray)?.firstOrNull() as? JsonObject
+        // What was written wrong is named by the field it is in, which says more than that something was.
+        val field = (fault?.get("validation") as? JsonObject)?.values?.firstOrNull() as? JsonArray
+        val wrong = (field?.firstOrNull() as? JsonPrimitive)?.content
+        val said = wrong ?: (fault?.get("message") as? JsonPrimitive)?.content
         val data = body?.get("data") as? JsonObject
         when {
             answer.status == HttpStatusCode.Unauthorized || said == "Invalid token" -> throw TrackerProblem.Refused
@@ -258,27 +256,10 @@ class AniListClient {
 
             !answer.status.isSuccess() && !(partial && data != null) ->
                 throw TrackerProblem.Other(
-                    "AniList answered ${answer.status.value}" + (said?.let { ", $it" } ?: ""),
+                    wrong ?: ("AniList answered ${answer.status.value}" + (said?.let { ", $it" } ?: "")),
                 )
         }
         data ?: throw TrackerProblem.Other("AniList gave an answer that could not be read")
-    }
-
-    // Sends requests one at a time. When AniList says only a few are left this minute, the next one waits for the minute to pass. One AniList turns away waits as long as AniList asks, and is sent once more.
-    private suspend fun paced(request: suspend () -> HttpResponse): HttpResponse = gate.withLock {
-        if (left <= Spare) {
-            AppLog.info("tracker", "AniList has few requests left this minute, waiting for the next one")
-            delay(MinuteMs.milliseconds)
-        }
-        var answer = request()
-        if (answer.status == HttpStatusCode.TooManyRequests) {
-            val wait = answer.headers["Retry-After"]?.toLongOrNull()?.times(1000) ?: MinuteMs
-            AppLog.info("tracker", "AniList asked to wait ${wait / 1000} seconds")
-            delay(wait.coerceIn(1_000, 2 * MinuteMs).milliseconds)
-            answer = request()
-        }
-        left = answer.headers["X-RateLimit-Remaining"]?.toIntOrNull() ?: Int.MAX_VALUE
-        answer
     }
 
     private suspend fun send(token: String, query: String, variables: JsonObject): HttpResponse = try {
@@ -301,10 +282,6 @@ class AniListClient {
 
     private companion object {
         const val YearSeconds = 365L * 24 * 60 * 60
-        const val MinuteMs = 60_000L
-
-        // Requests kept back each minute, for what the person does by hand.
-        const val Spare = 2
 
         // How many go to one request. AniList takes a request up to a size, and twenty searches stay well under it.
         const val SearchBatch = 20

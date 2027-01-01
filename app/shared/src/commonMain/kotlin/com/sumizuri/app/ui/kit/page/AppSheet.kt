@@ -37,6 +37,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.sumizuri.app.ui.kit.dialog.PanelSurface
 import com.sumizuri.app.ui.kit.dock.PanelHead
 import com.sumizuri.app.ui.kit.glass.GlassInk
@@ -45,6 +48,7 @@ import com.sumizuri.app.ui.kit.glass.glass
 import com.sumizuri.app.ui.kit.glass.glassBehind
 import com.sumizuri.app.ui.kit.glass.panelSolid
 import com.sumizuri.app.ui.kit.input.closesKeyboard
+import com.sumizuri.app.ui.kit.input.rememberCloseKeyboard
 import com.sumizuri.app.ui.kit.scroll.panelScroll
 
 // A window at least this wide shows a sheet as a panel in the middle, as a sheet across a wide window leaves its words far apart.
@@ -109,14 +113,16 @@ fun AppSheet(
 @Composable
 private fun sheetRoom(): WindowInsets = BottomSheetDefaults.modalWindowInsets.union(WindowInsets.ime)
 
-// Opens a sheet all the way once the keyboard is open, since the lower part of one that is half open is under it.
+// Opens a sheet all the way once the keyboard is open, since the lower part of one that is half open is under it. Going back then closes the keyboard first, and never the sheet along with it.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun OpensForKeyboard(sheet: SheetState) {
+private fun FollowsKeyboard(sheet: SheetState) {
     val ime = WindowInsets.ime
     val density = LocalDensity.current
     val typing by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
     LaunchedEffect(typing) { if (typing && sheet.isVisible) sheet.expand() }
+    val close = rememberCloseKeyboard()
+    NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = typing) { close() }
 }
 
 // A sheet that slides up from the bottom, solid or in glass over the window behind it. A whole one opens all the way at once.
@@ -146,7 +152,7 @@ fun BottomSheet(onDismiss: () -> Unit, whole: Boolean = false, content: @Composa
         dragHandle = if (glass == null) ({ BottomSheetDefaults.DragHandle() }) else null,
         contentWindowInsets = { if (glass == null) sheetRoom() else WindowInsets(0) },
     ) {
-        OpensForKeyboard(sheet)
+        FollowsKeyboard(sheet)
         CompositionLocalProvider(LocalWindowGlass provides null) {
             if (glass == null) {
                 content()

@@ -68,7 +68,7 @@ internal class ReaderCommands(
 
             ReaderAction.ToggleBookmark -> actions.onBookmark()
 
-            ReaderAction.OpenComments -> actions.onComments(state.comments ?: return false)
+            ReaderAction.OpenComments -> (actions.commentsOf(state) ?: return false)()
 
             ReaderAction.OpenSettings -> show(DockPanel.Settings)
 

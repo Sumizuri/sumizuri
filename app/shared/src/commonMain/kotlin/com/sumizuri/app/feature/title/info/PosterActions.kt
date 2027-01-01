@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Comment
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.LibraryAdd
 import androidx.compose.material.icons.outlined.PlaylistRemove
 import androidx.compose.material.icons.outlined.StarBorder
@@ -25,6 +26,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.data.model.Title
 import com.sumizuri.app.feature.similar.SimilarSheet
+import com.sumizuri.app.feature.talks.TalksCheck
+import com.sumizuri.app.feature.talks.TalksTarget
+import com.sumizuri.app.feature.talks.talksShown
 import com.sumizuri.app.feature.title.TitleCallbacks
 import com.sumizuri.app.feature.title.TitleState
 import com.sumizuri.app.feature.title.chapter.InGroupGap
@@ -33,6 +37,7 @@ import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.comments_title
 import com.sumizuri.app.shared.resources.remove
 import com.sumizuri.app.shared.resources.similar_action
+import com.sumizuri.app.shared.resources.talks_action
 import com.sumizuri.app.shared.resources.title_add
 import com.sumizuri.app.shared.resources.title_favorite
 import com.sumizuri.app.ui.kit.card.ActionStrip
@@ -42,7 +47,10 @@ import com.sumizuri.app.ui.kit.card.plateFill
 import com.sumizuri.app.ui.kit.glass.glassPane
 import com.sumizuri.app.ui.language.stringResource
 
-// The actions of a title as parts of a strip, at the foot of the continue card: the library, the favorite star when there is one, the trackers of a saved title, and the comments when the source has them. The rest of what can be done with the title is in the menu of the bar at the top.
+// How much more room adding takes than the other actions, as it is the longest name.
+private const val AddShare = 1.5f
+
+// The actions of a title as parts of a strip, at the foot of the continue card: the library, the favorite star when there is one, the trackers of a saved title, the ones like it, and what people say about it. The rest of what can be done with the title is in the menu of the bar at the top.
 @Composable
 internal fun RowScope.TitleStripActions(state: TitleState, title: Title, calls: TitleCallbacks, ink: Color) {
     val saved = title.inLibrary && !state.preview
@@ -54,6 +62,7 @@ internal fun RowScope.TitleStripActions(state: TitleState, title: Title, calls: 
         accent = MaterialTheme.colorScheme.primary,
         onClick = calls.onToggleLibrary,
         first = true,
+        share = if (saved) 1f else AddShare,
         enabled = saved || !state.loading || !state.preview,
     ) { tint ->
         Icon(
@@ -90,10 +99,18 @@ internal fun RowScope.TitleStripActions(state: TitleState, title: Title, calls: 
         Icon(Icons.Outlined.AutoAwesome, null, Modifier.size(18.dp), tint = tint)
     }
     if (similar) SimilarSheet(title, calls.onOpenSaved, calls.onSearch) { similar = false }
-    // The comments can be read before the title is saved.
-    state.comments?.let { target ->
+    // What people say about the title, which can be read before it is saved. The comments its source has are on the same page, and have the button to themselves for someone with no tracker.
+    val comments = state.comments
+    if (talksShown(title.id, title.name, title.kind)) {
+        TalksCheck(title.id, title.name, title.kind)
+        StripAction(stringResource(Res.string.talks_action), on = false, ink = ink, onClick = {
+            calls.onTalks(TalksTarget(title.id, title.name, title.kind.code, source = comments))
+        }) { tint ->
+            Icon(Icons.Outlined.Forum, null, Modifier.size(18.dp), tint = tint)
+        }
+    } else if (comments != null) {
         StripAction(stringResource(Res.string.comments_title), on = false, ink = ink, onClick = {
-            calls.onComments(target)
+            calls.onComments(comments)
         }) { tint ->
             Icon(Icons.AutoMirrored.Outlined.Comment, null, Modifier.size(18.dp), tint = tint)
         }

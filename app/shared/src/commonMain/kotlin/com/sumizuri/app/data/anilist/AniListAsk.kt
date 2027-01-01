@@ -1,5 +1,6 @@
 package com.sumizuri.app.data.anilist
 
+import com.sumizuri.app.data.tracker.TrackerProblem
 import com.sumizuri.app.data.tracker.list
 import com.sumizuri.app.data.tracker.obj
 import com.sumizuri.app.data.tracker.text
@@ -31,11 +32,14 @@ internal suspend fun askAniList(query: String, words: JsonObjectBuilder.() -> Un
         put("query", query)
         put("variables", buildJsonObject(words))
     }
-    val answer = http.post("https://graphql.anilist.co") {
-        contentType(ContentType.Application.Json)
-        setBody(body.toString())
+    val answer = AniListPace.send {
+        http.post("https://graphql.anilist.co") {
+            contentType(ContentType.Application.Json)
+            setBody(body.toString())
+        }
     }
     if (answer.status == HttpStatusCode.NotFound) return JsonObject(emptyMap())
+    if (answer.status == HttpStatusCode.TooManyRequests) throw TrackerProblem.Limited
     if (!answer.status.isSuccess()) throw IllegalStateException("AniList answered ${answer.status.value}")
     return Json
         .parseToJsonElement(answer.bodyAsText())
@@ -58,6 +62,12 @@ internal suspend fun searchAniList(
     val params = names.indices.joinToString(", ") { "\$s$it: String" }
     val data = askAniList("query($params) { $searches }") {
         names.forEachIndexed { index, name -> put("s$index", name) }
+    }
+    // A name nothing is found for still has an answer of its own, so none at all is a fault and says nothing about the names.
+    if (names.indices.any { data["a$it"].obj() == null }) {
+        throw IllegalStateException(
+            "AniList is having trouble right now",
+        )
     }
     return names.indices.map { index ->
         data["a$index"]

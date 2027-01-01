@@ -67,6 +67,7 @@ fun PreviewRoute(
             onClearFocus = {},
             onOpenSaved = similar.onOpen,
             onSearch = similar.onSearch,
+            onTalks = similar.onTalks,
             onOpenPerson = { person -> person.feed?.let { onOpenFeed(source, SourceCatalog(it, person.name)) } },
             // A chapter opens once the title is saved out of the library. Nothing can be marked or picked before that.
             chapters = ChapterCallbacks({ viewModel.onRead(it, onRead) }, { _, _ -> }, { _, _ -> }, {}),

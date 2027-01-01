@@ -74,7 +74,12 @@ private const val IslandSettleMs = 450L
 
 // The screen of the player, laid out as in Flutter. The picture fills it. A tap shows or hides the controls, a double tap jumps on a phone and goes full screen on a computer, the keys and the wheel of the mouse work, and the controls can be locked. Buttons float over the picture to skip an intro or go on to the next episode. A failure takes the whole screen, and a choice opens in the island of controls.
 @Composable
-internal fun PlayerScreen(session: PlayerSession, engine: PlayerEngine, onClose: () -> Unit) {
+internal fun PlayerScreen(
+    session: PlayerSession,
+    engine: PlayerEngine,
+    onClose: () -> Unit,
+    onTalk: ((Long) -> Unit)?,
+) {
     val state by session.state.collectAsStateWithLifecycle()
     val player by engine.state.collectAsStateWithLifecycle()
     val prefs = state.prefs
@@ -233,6 +238,7 @@ internal fun PlayerScreen(session: PlayerSession, engine: PlayerEngine, onClose:
             picker = if (picker == it) null else it
             show()
         },
+        onTalk = onTalk?.let { talk -> state.episode?.let { { talk(it.id) } } },
         onLock = {
             locked = true
             visible = false
